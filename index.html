@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
+<title>Containment — A Museum of Nuclear Disaster and Protective Equipment</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%23161616%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22%23eee%22 font-family=%22Georgia%22%3EC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="intro">
+  <div class="intro-inner">
+    <div class="eyebrow">A Virtual Exhibition</div>
+    <h1>Containment</h1>
+    <div class="subtitle">Nuclear Disaster &amp; Protective Equipment, 1915 to Today</div>
+    <div class="rule"></div>
+    <div id="loadstate">Preparing galleries…</div>
+    <button id="enter" disabled>Enter the Museum</button>
+    <div class="howto">
+      <span><b>Walk</b> with the control at lower left</span>
+      <span><b>Look</b> by dragging anywhere else</span>
+      <span><b>Tap</b> an object or label to read about it</span>
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="roomname"><div class="rn-eyebrow">Containment</div><div class="rn-title"></div></div>
+  <button id="menubtn" aria-label="Menu"><span></span><span></span></button>
+</div>
+
+<div id="stick"><div id="stick-knob"></div></div>
+
+<button id="nearby"></button>
+
+<div id="panel" aria-hidden="true">
+  <button class="close" aria-label="Close">&times;</button>
+  <div class="p-eyebrow"></div>
+  <h2 class="p-title"></h2>
+  <div class="p-meta"></div>
+  <div class="p-body"></div>
+</div>
+
+<div id="menu" aria-hidden="true">
+  <div class="m-inner">
+    <div id="m-map"></div>
+    <button id="tourbtn" class="m-action">Begin Guided Tour</button>
+    <div class="m-sep"></div>
+    <div class="m-eyebrow">Galleries</div>
+    <div id="m-rooms"></div>
+    <button class="m-close">Close</button>
+  </div>
+</div>
+
+<div id="tourbar">
+  <button id="tour-prev" aria-label="Previous">‹</button>
+  <div id="tour-label"></div>
+  <button id="tour-next" aria-label="Next">›</button>
+  <button id="tour-end">End Tour</button>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
