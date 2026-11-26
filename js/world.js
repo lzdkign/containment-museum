@@ -6,7 +6,7 @@ import { EX } from './data.js';
 
 // Shared world registry
 export const world = {
-  rooms: [], colliders: [], exhibits: [], markers: [], anchors: [], stops: [], active: new Set(),
+  rooms: [], colliders: [], buttons: [], tickers: [], exhibits: [], markers: [], anchors: [], stops: [], active: new Set(),
 };
 
 export function makeCtx(scene, room) {
@@ -163,7 +163,7 @@ export class LightPool {
   }
   apply(l, a) {
     l.position.copy(a.pos); l.target.position.copy(a.target); l.target.updateMatrixWorld();
-    l.angle = a.angle; l.penumbra = a.penumbra; l.color.copy(a.color); l.distance = a.dist;
+    l.angle = a.angle; l.penumbra = a.penumbra; l.color.copy(a.color); l.distance = a.dist || Math.max(9, a.pos.distanceTo(a.target) * 2.2 + 2);
     if (l.castShadow) { l.shadow.camera.far = a.pos.distanceTo(a.target) + 6; l.shadow.camera.updateProjectionMatrix(); LightPool.shadowDirty = true; }
   }
 }

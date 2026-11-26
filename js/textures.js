@@ -194,3 +194,11 @@ export function wrapText(g, text, maxW) {
   return out;
 }
 export function spaced(g, px) { try { g.letterSpacing = px + 'px'; } catch (e) { } }
+
+// Zip teeth strip (tiles along v)
+export function zipTeeth() {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#1b1b1b'; g.fillRect(0, 0, 16, 64);
+  for (let y = 0; y < 64; y += 8) { g.fillStyle = '#8b8b88'; g.fillRect(3, y, 5, 4); g.fillRect(8, y + 4, 5, 4); }
+  return c;
+}

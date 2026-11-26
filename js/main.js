@@ -8,6 +8,10 @@ import { Narrator } from './audio.js';
 import { ROOMS, EX } from './data.js';
 import { ICON } from './icons.js';
 import { setAniso } from './textures.js';
+import { loadAssets, A } from './assets.js';
+import { Sirens } from './sirens.js';
+import { MaskStation } from './rooms/masks.js';
+import { SIRENS, MASKS } from './data.js';
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -52,6 +56,9 @@ for (const d of DOORS) if (activeIds.has(d.a) && activeIds.has(d.b)) { neighbors
 async function build() {
   await document.fonts.ready.catch(() => { });
   try { await Promise.all(['400 20px "EB Garamond"', 'italic 400 20px "EB Garamond"', '400 20px Inter', '600 20px Inter', '300 20px Inter'].map(f => document.fonts.load(f))); } catch (e) { }
+  await step('Unpacking the collection…');
+  await loadAssets(renderer, p => { loadState.textContent = `Unpacking the collection… ${Math.round(p * 100)}%`; });
+  if (A.env) scene.environment = A.env;
   for (const r of activeRooms) {
     await step(`Installing ${ROOMS[r.id].name}…`);
     const ctx = makeCtx(scene, r);
@@ -76,6 +83,7 @@ const controls = new Controls(camera, canvas, $('#stick'), $('#stick-knob'));
 let currentRoom = null;
 function setRoom(id, silent) {
   if (id === currentRoom) return; currentRoom = id; world.current = id;
+  if (id !== 'alerts' && Sirens.id) Sirens.stop();
   world.active = neighbors[id];
   for (const [rid, root] of Object.entries(roomRoots)) root.visible = neighbors[id].has(rid);
   const r = activeRooms.find(x => x.id === id);
@@ -147,6 +155,7 @@ function pick(x, y) {
   let best = null, bd = 9;
   for (const m of world.markers) { if (!world.active.has(roomOf(m.pos))) continue; if (ray.ray.intersectBox(m.box, hitV)) { const d = hitV.distanceTo(camera.position) - .4; if (d < bd) { bd = d; best = { type: 'audio', id: m.id }; } } }
   for (const e of world.exhibits) { if (!world.active.has(e.room)) continue; if (ray.ray.intersectBox(e.box, hitV)) { const d = hitV.distanceTo(camera.position) - (e.label ? .3 : 0); if (d < bd) { bd = d; best = { type: 'info', id: e.id }; } } }
+  for (const b of world.buttons) { if (!world.active.has(b.room)) continue; if (ray.ray.intersectBox(b.box, hitV)) { const d = hitV.distanceTo(camera.position) - .35; if (d < bd) { bd = d; best = { type: 'button', b }; } } }
   return best;
 }
 const roomOf = p => (roomAt(p.x, p.z, activeRooms) || {}).id;
@@ -154,8 +163,41 @@ controls.onTap = (x, y) => {
   if (tour.on) return;
   const hit = pick(x, y);
   if (!hit) { closePanel(); return; }
+  if (hit.type === 'button') { const b = hit.b; if (b.kind === 'siren') { Narrator.stop(); b.action(); const sd = SIRENS.find(x => x.id === b.id); if (Sirens.playing(b.id)) toast(sd.name, sd.icon); else hideToast(); } else b.action(); return; }
+  if (EX[hit.id] && EX[hit.id].symbol) { Sirens.stop(); Narrator.play(hit.id); toast(EX[hit.id].title, null, hit.id); return; }
   if (hit.type === 'audio') { Narrator.toggle(hit.id); if (!panelId || panelId !== hit.id) openPanel(hit.id); }
   else openPanel(hit.id);
+};
+
+// ---------- Toast (big name card, no reading needed: speech plays too) ----------
+const toastEl = document.createElement('div'); toastEl.id = 'toast'; document.body.appendChild(toastEl);
+function toast(text, icon, symId) {
+  toastEl.innerHTML = (icon ? `<i>${ICON[icon] || ''}</i>` : '') + (symId ? '<canvas width="96" height="96"></canvas>' : '') + `<span>${text}</span>`;
+  if (symId) import('./symbols.js').then(({ drawSymbol }) => { const c = toastEl.querySelector('canvas'); if (c) { const k = SYM_KIND[symId]; drawSymbol(k, c.getContext('2d'), 96); } });
+  toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(hideToast, icon === undefined || symId ? 4200 : 1e9);
+}
+function hideToast() { toastEl.classList.remove('show'); }
+import('./data.js').then(d => { for (const s of d.SYMBOLS) SYM_KIND[s.id] = s.kind; });
+const SYM_KIND = {};
+Sirens.init(); Sirens.prewarm();
+Sirens.on(() => { if (!Sirens.id || Sirens.el.paused) { if (toastEl.querySelector('i')) hideToast(); } });
+Narrator.on((ev) => { if (ev === 'change' && Narrator.id && Sirens.id) Sirens.stop(); });
+// Gas mask kiosk: arrow bar appears when standing at the turntable
+const maskbar = document.createElement('div'); maskbar.id = 'maskbar';
+maskbar.innerHTML = `<button class="mb-prev" aria-label="Previous mask">${ICON.prev}</button><div class="mb-name"><b></b><small></small></div><button class="mb-next" aria-label="Next mask">${ICON.next}</button>`;
+document.body.appendChild(maskbar);
+maskbar.addEventListener('pointerdown', e => e.stopPropagation());
+maskbar.querySelector('.mb-prev').addEventListener('click', e => { e.stopPropagation(); MaskStation.prev(); });
+maskbar.querySelector('.mb-next').addEventListener('click', e => { e.stopPropagation(); MaskStation.next(); });
+const KIOSK = new THREE.Vector3(-12.9, 1.6, -30);
+function updateMaskbar() {
+  const m = MaskStation.current(); maskbar.querySelector('b').textContent = m.name; maskbar.querySelector('small').textContent = m.era;
+  const near = currentRoom === 'masks' && Math.hypot(controls.pos.x - KIOSK.x, controls.pos.z - KIOSK.z) < 3.6 && !panelId && !tour.on;
+  maskbar.classList.toggle('show', near);
+}
+MaskStation.onChange = (m, why) => {
+  Sirens.stop(); Narrator.play(m.id); updateMaskbar();
+  if (why === 'wall') { const st = world.stops.find(s => s.id === 'mk_station'); if (st) teleportToStop(st); }
 };
 
 // ---------- Menu & map ----------
@@ -191,9 +233,74 @@ function jumpTo(id) {
   if (tour.on) tour.end();
   const first = world.stops.find(s => s.room === id);
   const r = activeRooms.find(x => x.id === id);
-  if (first) { const yaw = Math.atan2(-(first.look.x - first.pos.x), -(first.look.z - first.pos.z)); controls.setPose(first.pos, yaw, -.05); }
-  else controls.setPose(new THREE.Vector3((r.x0 + r.x1) / 2, 1.6, (r.z0 + r.z1) / 2), 0, 0);
+  if (first) teleportToStop(first);
+  else teleport(new THREE.Vector3((r.x0 + r.x1) / 2, 1.6, (r.z0 + r.z1) / 2), 0);
   closePanel();
+}
+// Smooth teleport: brief fade, arrive a step back, then glide gently into place
+const glide = { on: false };
+function teleport(pos, yaw, pitch = -.05, then) {
+  const fade = $('#fade'); fade.classList.add('on'); controls.enabled = false;
+  setTimeout(() => {
+    const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(.9);
+    const start = pos.clone().add(back);
+    controls.setPose(start, yaw, pitch); controls.vel.set(0, 0);
+    Object.assign(glide, { on: true, t: 0, from: start, to: pos.clone() });
+    const r = roomAt(pos.x, pos.z, activeRooms); if (r) setRoom(r.id);
+    LightPool.shadowDirty = true; pool.update(camera, 1, true);
+    requestAnimationFrame(() => fade.classList.remove('on'));
+    if (then) setTimeout(then, 500);
+  }, 300);
+}
+function teleportToStop(st, then) { const yaw = Math.atan2(-(st.look.x - st.pos.x), -(st.look.z - st.pos.z)); teleport(st.pos, yaw, -.05, then); }
+function updateGlide(dt) {
+  if (!glide.on) return;
+  glide.t = Math.min(1, glide.t + dt / .8); const k = 1 - Math.pow(1 - glide.t, 3);
+  controls.pos.lerpVectors(glide.from, glide.to, k);
+  if (glide.t >= 1) { glide.on = false; if (!tour.on) controls.enabled = true; }
+}
+
+// ---------- Floor-plan map (icon button) ----------
+const mapov = $('#mapov');
+$('#mapbtn').innerHTML = ICON.map;
+mapov.querySelector('.mo-close').innerHTML = ICON.close;
+function openMap() { buildMap(); mapov.classList.add('show'); mapov.setAttribute('aria-hidden', 'false'); updateMapYou(); }
+function closeMap() { mapov.classList.remove('show'); mapov.setAttribute('aria-hidden', 'true'); }
+$('#mapbtn').addEventListener('click', e => { e.stopPropagation(); openMap(); });
+$('#mapbtn').addEventListener('pointerdown', e => e.stopPropagation());
+mapov.addEventListener('pointerdown', e => e.stopPropagation());
+mapov.addEventListener('click', e => { if (e.target === mapov) closeMap(); });
+mapov.querySelector('.mo-close').addEventListener('click', closeMap);
+let mapBuilt = false;
+function buildMap() {
+  if (mapBuilt) { mapov.querySelectorAll('.mroom').forEach(g => g.classList.toggle('here', g.dataset.room === currentRoom)); return; }
+  mapBuilt = true;
+  const xs = activeRooms.flatMap(r => [r.x0, r.x1]), zs = activeRooms.flatMap(r => [r.z0, r.z1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+  let svg = `<svg viewBox="${minX - .8} ${minZ - .8} ${maxX - minX + 1.6} ${maxZ - minZ + 1.6}" preserveAspectRatio="xMidYMid meet">`;
+  for (const r of activeRooms) {
+    const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+    svg += `<g class="mroom${r.id === currentRoom ? ' here' : ''}" data-room="${r.id}"><rect x="${r.x0 + .15}" y="${r.z0 + .15}" width="${r.x1 - r.x0 - .3}" height="${r.z1 - r.z0 - .3}" rx=".5"/>` +
+      `<g class="mico" transform="translate(${r.x0 + .8} ${r.z0 + .7}) scale(.12)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[ROOMS[r.id].icon].replace(/<\/?svg[^>]*>/g, '')}</g>` +
+      `<text x="${r.x0 + 4.0}" y="${r.z0 + 1.9}">${ROOMS[r.id].name}</text></g>`;
+  }
+  for (const d of DOORS) if (activeIds.has(d.a) && activeIds.has(d.b)) {
+    svg += d.axis === 'z' ? `<rect x="${d.from}" y="${d.at - .3}" width="${d.to - d.from}" height=".6" fill="#f6f3ed"/>` : `<rect x="${d.at - .3}" y="${d.from}" width=".6" height="${d.to - d.from}" fill="#f6f3ed"/>`;
+  }
+  const seen = new Set();
+  for (const e of world.exhibits) {
+    if (!EX[e.id] || seen.has(e.id) || !world.stops.find(s => s.id === e.id)) continue; seen.add(e.id);
+    const c = e.box.getCenter(new THREE.Vector3());
+    svg += `<g class="mdot" data-ex="${e.id}"><title>${EX[e.id].title}</title><circle class="hit" cx="${c.x}" cy="${c.z}" r="1.1"/><circle class="v" cx="${c.x}" cy="${c.z}" r=".42"/></g>`;
+  }
+  svg += `<g id="mo-you"><path d="M0 0 L-1.6 -3.2 A3.6 3.6 0 0 1 1.6 -3.2 Z"/><circle r=".6"/></g></svg>`;
+  $('#mo-map').innerHTML = svg;
+  $('#mo-map').querySelectorAll('.mroom').forEach(g => g.addEventListener('click', () => { closeMap(); jumpTo(g.dataset.room); }));
+  $('#mo-map').querySelectorAll('.mdot').forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); const st = world.stops.find(s => s.id === g.dataset.ex); closeMap(); if (tour.on) tour.end(); closePanel(); teleportToStop(st, () => openPanel(g.dataset.ex)); }));
+}
+function updateMapYou() {
+  const y = document.getElementById('mo-you'); if (!y) return;
+  y.setAttribute('transform', `translate(${controls.pos.x} ${controls.pos.z}) rotate(${-controls.yaw * 180 / Math.PI})`);
 }
 
 // ---------- Guided tour ----------
@@ -263,7 +370,7 @@ $('#tourbar').addEventListener('pointerdown', e => e.stopPropagation());
 
 // ---------- Enter ----------
 $('#enter').addEventListener('click', () => {
-  Narrator.unlock();
+  Narrator.unlock(); Sirens.unlock();
   $('#intro').classList.add('gone');
   setTimeout(() => { $('#intro').style.display = 'none'; }, 1300);
   const rn = $('#roomname'); rn.classList.add('show'); clearTimeout(setRoom.t); setRoom.t = setTimeout(() => rn.classList.remove('show'), 7000);
@@ -288,13 +395,15 @@ function nearbyCheck() {
 }
 function loop() {
   const dt = Math.min(clock.getDelta(), .1);
-  tour.update(dt); controls.update(dt);
+  tour.update(dt); updateGlide(dt); controls.update(dt);
   const r = roomAt(controls.pos.x, controls.pos.z, activeRooms); if (r) setRoom(r.id);
   hemi.intensity += (targetHemi - hemi.intensity) * Math.min(1, dt * 2);
   scene.environmentIntensity += (targetEnv - scene.environmentIntensity) * Math.min(1, dt * 2);
   pool.update(camera, dt);
   if (LightPool.shadowDirty) { renderer.shadowMap.needsUpdate = true; LightPool.shadowDirty = false; }
-  if ((lastPick += dt) > .25) { lastPick = 0; nearbyCheck(); updateYouDot(); }
+  const tnow = performance.now() / 1000;
+  for (const tk of world.tickers) { if (!world.active.has(tk.room)) continue; tk.acc += dt; if (tk.acc >= tk.every) { tk.acc = 0; tk.fn(tnow); } }
+  if ((lastPick += dt) > .25) { lastPick = 0; nearbyCheck(); updateMaskbar(); updateYouDot(); if (mapov.classList.contains('show')) updateMapYou(); }
   renderer.render(scene, camera);
   // adaptive resolution
   acc += dt; frames++;
@@ -310,4 +419,4 @@ buildMenu();
 build().then(() => requestAnimationFrame(loop)).catch(e => { console.error(e); loadState.textContent = 'Could not load: ' + e.message; });
 
 // Debug / test hooks
-window.__museum = { controls, camera, world, tour, openPanel, jumpTo, Narrator, renderer, scene, setPose: (x, z, yaw, pitch = 0) => controls.setPose(new THREE.Vector3(x, 1.6, z), yaw, pitch) };
+window.__museum = { Sirens, MaskStation, openMap, closeMap, teleport, controls, camera, world, tour, openPanel, jumpTo, Narrator, renderer, scene, setPose: (x, z, yaw, pitch = 0) => controls.setPose(new THREE.Vector3(x, 1.6, z), yaw, pitch) };

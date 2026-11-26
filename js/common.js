@@ -1,3 +1,4 @@
+import { model } from './assets.js';
 // Gallery helpers shared by rooms.
 import * as THREE from 'three';
 import { M } from './materials.js';
@@ -81,4 +82,6 @@ export function priceTag(text, w = .07, h = .04) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); m.userData.noBatch = true; m.castShadow = false;
   return m;
 }
+// Place a CC0 prop model (Poly Haven) — see CREDITS
+export function prop(name, x, y, z, ry = 0, s = 1) { const m = model(name, { scale: s }); m.position.set(x, y, z); m.rotation.y = ry; return m; }
 export { figure, bust, B, RB, grp, at, vitrine, plinth, placard, wallText, canvasPanel, M, T };

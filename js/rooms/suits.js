@@ -3,7 +3,7 @@ import { lectern, roomTitle, figure, figureCase, objectCase, bustOn, B, RB, M, T
 import { mesh, tube } from '../figures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-function babyHelmet() {
+export function babyHelmet() {
   const g = new THREE.Group(), canvas = M.coated(0x4b4a3f, .7);
   g.add(RB(.56, .3, .32, .1, canvas, 0, .17, 0));
   g.add(RB(.6, .04, .36, .015, M.darkMetal(), 0, .02, 0));

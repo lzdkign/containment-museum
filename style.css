@@ -117,3 +117,53 @@ body.touring #panel{bottom:calc(78px + var(--sab))}
 #youdot{fill:#c9573f;stroke:#fff;stroke-width:.25}
 #tourbtn{display:flex;align-items:center;justify-content:center;gap:10px}
 #tourbtn svg{width:20px;height:20px}
+
+/* --- v2: big room-narration button, map button, floor-plan overlay, teleport fade --- */
+#hud #roomaudio{width:60px;height:60px;margin-right:12px;background:rgba(20,20,20,.45);border:1.5px solid rgba(255,255,255,.35)}
+#hud #roomaudio svg{width:30px;height:30px}
+#hud #roomaudio.on{background:rgba(241,236,226,.9)}
+#roomaudio.pulse{animation:pulse 1.8s ease-out 6}
+#mapbtn{width:48px;height:48px;margin-right:10px}
+#mapbtn svg{width:24px;height:24px}
+#menubtn{width:48px;height:48px}
+#mapov{position:fixed;inset:0;z-index:40;background:rgba(12,12,12,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;
+  padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+#mapov.show{opacity:1;pointer-events:auto}
+.mo-inner{background:rgba(246,243,237,.97);color:#24221e;border-radius:18px;padding:14px 16px 16px;width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mo-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mo-head .m-eyebrow{color:#6e675b;margin:0}
+.mo-close{background:rgba(0,0,0,.06);color:#24221e;border-color:rgba(0,0,0,.12);width:46px;height:46px}
+#mo-map{flex:1 1 auto;min-height:0}
+#mo-map svg{width:100%;height:100%;max-height:calc(100vh - 110px);display:block}
+.mroom rect{fill:#ebe6dc;stroke:#bdb4a4;stroke-width:.12;transition:fill .2s}
+.mroom.here rect{fill:#e1d9c8;stroke:#8a7f6c;stroke-width:.2}
+.mroom:active rect,.mroom:hover rect{fill:#ddd5c4}
+.mroom text{font-family:Inter,system-ui,sans-serif;font-size:1.05px;fill:#3a362f;font-weight:500;letter-spacing:.04px;pointer-events:none}
+.mroom .mico{color:#5d564a;pointer-events:none}
+.mdot circle.v{fill:#24221e;stroke:#f6f3ed;stroke-width:.14;pointer-events:none}
+.mdot circle.hit{fill:transparent}
+.mdot:active circle.v,.mdot:hover circle.v{fill:#9b3b2a}
+#mo-you circle{fill:#9b3b2a;stroke:#fff;stroke-width:.18}
+#mo-you path{fill:rgba(155,59,42,.28)}
+#fade{position:fixed;inset:0;background:#0b0b0b;opacity:0;pointer-events:none;z-index:45;transition:opacity .28s ease}
+#fade.on{opacity:1}
+@media (max-height:430px){ #hud #roomaudio{width:54px;height:54px} }
+#mapov:not(.show) *{pointer-events:none!important}
+/* v2: toast + gas mask kiosk bar */
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translate(-50%,12px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;padding:12px 22px 12px 14px;border-radius:999px;background:rgba(20,20,22,.86);color:#f3eee4;font:600 22px/1.2 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .3s,transform .3s;z-index:40;max-width:92vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast i svg{width:40px;height:40px;display:block;color:#ff7a5a}
+#toast canvas{width:56px;height:56px;border-radius:6px}
+#maskbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;padding:10px;border-radius:999px;background:rgba(20,20,22,.82);color:#f3eee4;transition:opacity .3s,transform .3s;z-index:30}
+#maskbar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#maskbar button{width:72px;height:72px;border-radius:50%;border:0;background:#efe7d6;color:#1d1d1b;display:grid;place-items:center;cursor:pointer}
+#maskbar button svg{width:38px;height:38px}
+#maskbar button:active{transform:scale(.94)}
+#maskbar .mb-name{min-width:170px;max-width:42vw;text-align:center;font:600 17px/1.25 Inter,system-ui,sans-serif}
+#maskbar .mb-name small{display:block;font-weight:500;font-size:13px;color:#c9a86a;margin-top:2px}
+body.touring #maskbar{display:none}
+@media (max-height:520px){#maskbar{padding:7px;gap:8px}#maskbar button{width:58px;height:58px}#maskbar .mb-name{font-size:15px;min-width:140px}}
+.m-credits{margin:14px 0 6px;font:400 13px/1.5 Inter,system-ui,sans-serif;color:#6b665c}
+.m-credits summary{cursor:pointer;font-weight:600;color:#3d3a34;padding:6px 0;letter-spacing:.04em}
+.m-credits ul{margin:4px 0 8px 18px;padding:0;columns:2;column-gap:20px}
+.m-credits p{margin:6px 0}

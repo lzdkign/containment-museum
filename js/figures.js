@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/RoundedBoxGeometry.js';
 import { M } from './materials.js';
+import { geo, model } from './assets.js';
+export const GP5_Y = 1.635, GP5_Z = -.005;
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -24,6 +26,7 @@ export function tube(g, pts, r, mat, seg = 40, ribbed = false) {
   if (ribbed) for (let i = 1; i < seg; i += 2) { const p = curve.getPointAt(i / seg), t = curve.getTangentAt(i / seg); const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, r * .28, 6, 12), mat); ring.position.copy(p); ring.quaternion.setFromUnitVectors(V(0, 0, 1), t); g.add(ring); }
 }
 function lathe(points, mat, sx = 1, sz = 1, seg = 28) {
+  if (points[0][1] > points[points.length - 1][1]) points = points.slice().reverse();
   const m = new THREE.Mesh(new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), seg), mat); m.scale.set(sx, 1, sz); return m;
 }
 function rbox(w, h, d, r, mat, x, y, z, rx = 0, ry = 0, rz = 0) { return mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat, x, y, z, rx, ry, rz); }
@@ -37,43 +40,56 @@ const J = {
 
 const TORSO = [[.001, .86], [.15, .87], [.175, .95], [.172, 1.02], [.148, 1.11], [.158, 1.22], [.178, 1.32], [.18, 1.39], [.16, 1.45], [.1, 1.5], [.05, 1.53], [.001, 1.535]];
 
-// ---- Body: base mannequin or clothed body ----
+// ---- Body: sculpted parts (offline SDF sculpt, baked AO in vertex colour) ----
+const ENC_WX = .252 * 1.32 + .32 * .08, vcCache = new Map();
+export function vc(mat) { // vertex-coloured twin of a material, for baked-AO sculpted meshes
+  if (!vcCache.has(mat.uuid)) { const m = mat.clone(); m.vertexColors = true; vcCache.set(mat.uuid, m); }
+  return vcCache.get(mat.uuid);
+}
+const part = (name, mat, mirror = false) => { const m = new THREE.Mesh(geo(name, mirror), vc(mat)); m.userData.sculpt = true; return m; };
+const zipCache = new Map();
+// Run a strip down the front surface of a garment (zip, storm flap or taped seam) using ray hits
+function frontLine(kind, x, y0, y1, n = 14) {
+  const key = kind + x + y0 + y1; if (zipCache.has(key)) return zipCache.get(key);
+  const m = new THREE.Mesh(geo(kind), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster(), pts = [];
+  for (let i = 0; i <= n; i++) {
+    const y = y0 + (y1 - y0) * i / n; rc.set(V(x, y, .6), V(0, 0, -1)); const h = rc.intersectObject(m)[0];
+    if (h) pts.push(V(x, y, h.point.z + .002));
+  }
+  zipCache.set(key, pts); return pts;
+}
+function strip(g, pts, w, mat, lift = 0) {
+  if (pts.length < 2) return;
+  const pos = [], idx = [], uv = [];
+  pts.forEach((p, i) => { pos.push(p.x - w / 2, p.y, p.z + lift, p.x + w / 2, p.y, p.z + lift); uv.push(0, i * .1, 1, i * .1); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+  const geom = new THREE.BufferGeometry(); geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geom.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geom.setIndex(idx); geom.computeVertexNormals();
+  const m = new THREE.Mesh(geom, mat); g.add(m); return m;
+}
 function body(g, o) {
-  const sp = o.spread || 1, SH = s => { const v = J.sh(s); v.x *= sp; return v; }, EL = s => { const v = J.el(s); v.x *= sp; v.x += s * (sp - 1) * .05; return v; }, WR = s => { const v = J.wr(s); v.x *= sp; v.x += s * (sp - 1) * .08; return v; };
-  const inf = o.inflate || 1, mat = o.suit || M.mannequin(), skin = M.mannequin();
-  const t = lathe(TORSO.map(([r, y]) => [r * inf, y]), mat, 1.18, .66 * (inf > 1.15 ? 1.12 : 1)); g.add(t);
-  // neck
-  g.add(mesh(new THREE.CylinderGeometry(.048, .055, .14, 14), o.neckCovered ? mat : skin, 0, 1.53, 0));
+  const mat = o.suit || M.mannequin(), skin = M.mannequin();
+  const kind = o.encap ? 'encap' : o.padding ? 'bulky' : !o.suit ? 'mannequin' : (o.inflate || 1) >= 1.09 ? 'coverall' : 'fitted';
+  g.add(part(kind, mat));
+  if (o.legs) for (const s of [false, true]) g.add(part('stocking', o.legs, s));
+  // zip / storm flap down the centre front
+  if (o.suit && kind !== 'mannequin' && !o.noZip) {
+    const pts = frontLine(kind, .012, o.encap ? .95 : .98, o.encap ? 1.45 : 1.43);
+    strip(g, pts, o.encap ? .05 : .034, o.encap ? mat : vc(mat), .004);
+    if (!o.encap) strip(g, pts, .007, o.zipMat || M.zip(), .0065);
+  }
+  if (o.tape) for (const s of [-1, 1]) { // taped cuffs
+    const w = J.wr(s); g.add(mesh(new THREE.CylinderGeometry(.062, .066, .055, 18, 1, true), o.tape, w.x * 1.02, w.y + .07, w.z, 0, 0, s * .06));
+    g.add(mesh(new THREE.CylinderGeometry(.098, .1, .06, 18, 1, true), o.tape, s * .104, .27, .005));
+  }
   for (const s of [-1, 1]) {
-    const sleeve = o.sleeve || mat;
-    g.add(mesh(new THREE.SphereGeometry(.062 * inf, 16, 12), sleeve, SH(s).x * .93, SH(s).y - .01, SH(s).z, 0, 0, 0, [1, .9, 1]));
-    limb(g, SH(s), EL(s), .056 * inf, .047 * inf, sleeve);
-    const wr = WR(s); limb(g, EL(s), wr.clone().add(V(0, .05, 0)), .047 * inf, .038 * inf, sleeve);
-    // hand / glove
-    const gm = o.gloves || skin, gs = o.gloves ? 1.15 : 1;
-    const hand = mesh(new THREE.SphereGeometry(.042 * gs, 16, 12), gm, wr.x + s * .004, wr.y - .045, wr.z, 0, 0, 0, [.62, 1.7, 1.05]); g.add(hand);
-    g.add(mesh(new THREE.CapsuleGeometry(.013 * gs, .035, 4, 8), gm, wr.x - s * .006, wr.y - .04, wr.z + .04, .45, 0, 0));
-    if (o.gauntlet) limb(g, wr.clone().add(V(0, .1, 0)), wr.clone().add(V(0, -.01, 0)), .058, .052, o.gloves);
-    // legs
-    const leg = o.legs || mat;
-    limb(g, J.hip(s), J.kn(s), .088 * inf, .062 * inf, leg);
-    limb(g, J.kn(s), J.an(s).clone().add(V(0, .06, 0)), .062 * inf, .045 * inf, leg);
-    // boots
-    const bm = o.boots || skin, b = J.an(s);
-    if (o.boots) {
-      g.add(mesh(new THREE.CylinderGeometry(.068, .07, o.tallBoots ? .36 : .16, 16), bm, b.x, o.tallBoots ? .2 : .1, b.z));
-      g.add(rbox(.115, .085, .28, .035, bm, b.x, .043, b.z + .05));
-      g.add(rbox(.12, .022, .29, .01, M.rubber(0x121212), b.x, .011, b.z + .05));
-    } else g.add(rbox(.09, .07, .24, .03, skin, b.x, .035, b.z + .05));
+    const mir = s < 0;
+    const hp = o.gloves ? part(o.gauntlet ? 'gauntlet' : 'glove', o.gloves, mir) : part('hand', skin, mir);
+    if (o.encap) { hp.position.x = s * (ENC_WX - .252); hp.position.y = -.02; }
+    g.add(hp);
+    const bm = o.boots || M.leather(0x2a2420);
+    if (!o.legs) g.add(part(o.tallBoots ? 'boot' : 'shoe', bm, mir));
   }
-  if (o.suit && !o.encap) g.add(mesh(new THREE.TorusGeometry(.06, .016, 8, 20), mat, 0, 1.495, 0, Math.PI / 2 - .15, 0, 0, [1.05, 1, 1]));
-  // hips cover (pelvis) to join legs
-  g.add(mesh(new THREE.SphereGeometry(.17 * inf, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat, 0, .93, 0, 0, 0, 0, [1.1, .5, .72]));
-  // head (skin) unless fully covered
-  if (!o.hideHead) {
-    g.add(mesh(new THREE.SphereGeometry(.105, 28, 20), skin, J.head.x, J.head.y, J.head.z, 0, 0, 0, [.88, 1.13, 1]));
-    g.add(mesh(new THREE.SphereGeometry(.03, 10, 8), skin, 0, 1.635, .1, 0, 0, 0, [.7, 1.2, .8])); // nose ridge
-  }
+  if (o.suit && !o.encap && kind !== 'mannequin') g.add(mesh(new THREE.TorusGeometry(.068, .012, 8, 24), vc(mat), 0, 1.475, .008, Math.PI / 2 - .2, 0, 0, [1.05, 1.15, 1]));
+  if (!o.hideHead) { const h = part('head', skin); if ((o.head || []).includes('gp5')) { h.scale.setScalar(.86); h.position.set(0, 1.645 * .14, .004); } g.add(h); }
 }
 
 // ---- Face/head gear ----
@@ -113,11 +129,8 @@ const GEAR = {
     if (o.canister === 'side') canister(g, -.1, 1.57, .1, 1.3, .05, .07, o.canMat).rotation.z = .7;
     if (o.hose) tube(g, [V(0, 1.56, .14), V(0, 1.47, .2), V(.02, 1.36, .17), V(.05, 1.27, .17)], .017, M.rubber(0x262626), 40, true);
   },
-  gp5(g, o) { // full rubber helmet-mask (head fully enclosed)
-    const rub = M.rubber(o.rubColor || 0x3f4a3d, .5);
-    g.add(mesh(new THREE.SphereGeometry(.124, 28, 22), rub, 0, 1.655, -.005, 0, 0, 0, [.92, 1.15, 1.04]));
-    eyepieces(g, 1.665, .12, .043, .027, M.darkMetal(), .1);
-    canister(g, 0, 1.535, .155, 1.05, .05, .1, M.paint(0x4c5544, .6, .3));
+  gp5(g, o) { // full rubber helmet-mask: scanned-style CC0 model (Poly Haven "Old Gas Mask")
+    const m = model('old_gas_mask'); m.position.set(0, GP5_Y + (o.gp5Dy || 0), GP5_Z + (o.gp5Dz || 0)); if (o.gp5Scale) m.scale.setScalar(o.gp5Scale); g.add(m);
   },
   m17(g, o) {
     const rub = M.rubber(0x252725, .5);
@@ -135,11 +148,7 @@ const GEAR = {
     else canister(g, 0, 1.54, .15, 1.05, .048, .07, M.paint(0x2c2e2b, .6, .2));
   },
   fullface(g, o) { GEAR.panoramic(g, o); },
-  hood(g, o) {
-    const m = M.fabric(o.color || 0x3d4436, .85);
-    g.add(mesh(new THREE.SphereGeometry(.14, 24, 18, Math.PI * .3, Math.PI * 1.4), m, 0, 1.66, -.015, 0, 0, 0, [.98, 1.12, 1.02]));
-    g.add(lathe([[.1, 1.56], [.15, 1.5], [.22, 1.44], [.25, 1.4]], m, 1.02, .8));
-  },
+  hood(g, o) { g.add(part('hood', o.hoodMat || o.suitMat || M.fabric(o.color || 0x3d4436, .85))); },
   lepestok(g) {
     g.add(mesh(new THREE.SphereGeometry(.075, 20, 10, 0, Math.PI * 2, 0, 1.1), M.fabric(0xf2f0ea, .95), 0, 1.6, .1, Math.PI / 2, 0, 0, [1, .55, 1]));
     g.add(mesh(new THREE.TorusGeometry(.104, .003, 4, 30), M.fabric(0xdddddd), 0, 1.63, 0, Math.PI / 2, 0, 0, [.9, 1, 1]));
@@ -185,9 +194,29 @@ const GEAR = {
     g.add(mesh(new THREE.SphereGeometry(.14, 26, 12, 0, Math.PI * 2, 0, 1.3), m, 0, 1.69, -.01, 0, 0, 0, [.95, .9, 1.1]));
     g.add(mesh(new THREE.CylinderGeometry(.155, .175, .015, 30), m, 0, 1.69, -.05, -.12, 0, 0, [.85, 1, 1.25]));
   },
+  // 1900s–1930s leather/canvas smoke helmet with round windows and an air hose
+  smokeHelmet(g, o) {
+    const lea = o.hoodMat || M.leather(0x4a3524);
+    const h = part('hood', lea); h.scale.set(1.06, 1.04, 1.08); h.position.y = -.07; g.add(h);
+    const plate = rbox(.2, .1, .03, .012, M.brass(), 0, 1.665, .125); g.add(plate);
+    for (const s of [-1, 1]) { g.add(mesh(new THREE.TorusGeometry(.036, .008, 8, 24), M.brass(), s * .05, 1.665, .143)); g.add(mesh(new THREE.CircleGeometry(.033, 24), M.lens(), s * .05, 1.665, .141)); }
+    g.add(mesh(new THREE.CylinderGeometry(.022, .026, .05, 14), M.brass(), 0, 1.585, .14, 1.3));
+    tube(g, [V(0, 1.58, .16), V(.1, 1.5, .2), V(.22, 1.3, .14), V(.24, 1.05, .1), V(.3, .8, .18)], .02, M.rubber(0x2e2a26), 48, true);
+  },
+  // aluminised proximity hood with gold-film visor
+  aluHood(g, o) {
+    const al = o.hoodMat || M.aluminized();
+    const h = part('hood', al); h.scale.set(1.1, 1.1, 1.12); h.position.y = -.1; g.add(h);
+    g.add(rbox(.2, .11, .06, .03, M.goldVisor(), 0, 1.65, .13));
+  },
+  // PVC hood with flat visor (air-fed suits)
+  visorHood(g, o) {
+    const m = o.hoodMat || M.coated(0xd9c96a, .35);
+    const h = part('hood', m); h.scale.set(1.12, 1.08, 1.12); h.position.y = -.1; g.add(h);
+    g.add(mesh(new THREE.CylinderGeometry(.16, .16, .14, 26, 1, true, -.7, 1.4), M.visor(), 0, 1.65, .0));
+  },
   paprHood(g, o) {
-    const m = M.tyvek();
-    g.add(lathe([[.001, 1.84], [.09, 1.83], [.155, 1.77], [.17, 1.64], [.17, 1.54], [.25, 1.44], [.3, 1.36], [.3, 1.3]], m, .98, .92));
+    const m = M.tyvek(); const h = part('hood', m); h.scale.set(1.12, 1.08, 1.1); h.position.y = -.12; g.add(h);
     g.add(mesh(new THREE.CylinderGeometry(.178, .178, .19, 26, 1, true, -.85, 1.7), M.visor(), 0, 1.65, 0));
     tube(g, [V(0, 1.6, -.15), V(.05, 1.4, -.2), V(.12, 1.15, -.18), V(.16, 1.02, -.13)], .02, M.rubber(0x2c2c2c), 30, true);
   },
@@ -205,19 +234,21 @@ function scba(g, o = {}) {
 }
 function encapsulated(g, o) {
   const s = o.suit;
-  g.add(lathe([[.001, .88], [.2, .9], [.235, 1.0], [.24, 1.12], [.25, 1.28], [.26, 1.4], [.25, 1.5], [.235, 1.6], [.225, 1.72], [.19, 1.82], [.1, 1.88], [.001, 1.895]], s, 1.18, .92));
-  g.add(mesh(new THREE.SphereGeometry(.24, 24, 16), s, 0, 1.28, -.14, 0, 0, 0, [.95, 1.35, .7])); // SCBA hump
-  // visor: curved window
-  g.add(mesh(new THREE.CylinderGeometry(.242, .242, .3, 30, 1, true, -.78, 1.56), M.visor(), 0, 1.62, .025, 0, 0, 0, [1.16, 1, .98]));
-  for (const y of [1.47, 1.77]) g.add(mesh(new THREE.CylinderGeometry(.244, .244, .01, 30, 1, true, -.8, 1.6), M.rubber(0x3a3d33), 0, y, .02, 0, 0, 0, [1.16, 1, .98]));
-  // hood seam and baggy folds
-  for (const y of [1.08, 1.2]) g.add(mesh(new THREE.TorusGeometry(.245, .01, 6, 32), s, 0, y, 0, Math.PI / 2 + (y - 1.1) * .4, 0, 0, [1.17, .92, 1]));
-  // inner wearer silhouette behind visor
-  g.add(mesh(new THREE.SphereGeometry(.105, 18, 14), M.mannequinDark(), 0, 1.63, -.02, 0, 0, 0, [.88, 1.12, 1]));
-  // zipper flap & exhaust valves
-  g.add(rbox(.04, .5, .02, .01, s, .1, 1.2, .21, 0, 0, .12));
-  for (const sx of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(.028, .028, .015, 16), M.paint(0x333333, .5), sx * .2, 1.3, .2, Math.PI / 2, 0, 0));
-  g.add(mesh(new THREE.TorusGeometry(.245, .02, 8, 30), M.rubber(0x262626), 0, 1.0, 0, Math.PI / 2, 0, 0, [1.18, .9, 1]));
+  // curved visor window let into the sculpted hood, with a moulded rubber gasket
+  const vis = mesh(new THREE.SphereGeometry(.226, 40, 20, Math.PI * .5 - .72, 1.44, 1.05, .78), M.visor(), 0, 1.69, .03, 0, 0, 0, [1.04, 1, 1.0]); vis.userData.noCast = true; g.add(vis);
+  for (const [th, sc] of [[1.05, 1], [1.83, 1]]) g.add(mesh(new THREE.SphereGeometry(.229, 40, 2, Math.PI * .5 - .74, 1.48, th - .025, .05), M.rubber(0x2c2f2a, .5), 0, 1.69, .03, 0, 0, 0, [1.04, 1, 1]));
+  for (const sx of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(.229, 4, 12, Math.PI * .5 + sx * .72 - .025, .05, 1.03, .82), M.rubber(0x2c2f2a, .5), 0, 1.69, .03, 0, 0, 0, [1.04, 1, 1]));
+  // wearer behind the visor (mannequin head + SCBA mask)
+  g.add(new THREE.Mesh(geo('head'), vc(M.mannequinDark())));
+  g.add(mesh(new THREE.SphereGeometry(.105, 22, 14, -Math.PI * .5, Math.PI, .8, 1.6), M.rubber(0x1a1a1a, .5), 0, 1.62, .025, 0, 0, 0, [.95, 1.05, 1.05]));
+  // exhaust valves either side of the chest, suit tag
+  for (const sx of [-1, 1]) {
+    g.add(mesh(new THREE.CylinderGeometry(.034, .036, .02, 20), M.rubber(0x2a2a2a, .45), sx * .2, 1.33, .225, Math.PI / 2 - .25, 0, sx * .35));
+    g.add(mesh(new THREE.CylinderGeometry(.022, .022, .024, 16), M.paint(0x111111, .4), sx * .2, 1.33, .232, Math.PI / 2 - .25, 0, sx * .35));
+  }
+  g.add(mesh(new THREE.PlaneGeometry(.11, .05), M.paint(0xf2f0e6, .7), -.15, 1.15, .262, -.15, -.35, 0));
+  // glove ring / cuff collars where the gloves are mated to the sleeves
+  for (const sx of [-1, 1]) { const w = J.wr(sx); g.add(mesh(new THREE.TorusGeometry(.085, .014, 8, 24), M.rubber(0x2c2f2a, .5), sx * ENC_WX, w.y + .045, w.z, Math.PI / 2, 0, 0)); }
 }
 
 /**
@@ -231,7 +262,7 @@ export function figure(o = {}) {
   } else {
     body(g, { ...o, hideHead: o.hideHead });
   }
-  for (const h of (o.head || [])) GEAR[h](g, o.gearOpts || {});
+  for (const h of (o.head || [])) GEAR[h](g, { suitMat: o.suit, ...(o.gearOpts || {}) });
   if (o.scba) scba(g, o.scba === true ? {} : o.scba);
   if (o.apron) { // lead or rubber apron
     const m = o.apron === 'lead' ? M.lead() : o.apron;
@@ -246,20 +277,15 @@ export function figure(o = {}) {
     for (const s of [-1, 1]) g.add(rbox(.12, .28, .02, .01, m, s * .1, .32, .08, .05));
     g.add(mesh(new THREE.SphereGeometry(.135, 20, 10, 0, Math.PI * 2, 0, 1.3), m, 0, 1.66, -.01, 0, 0, 0, [.95, .9, 1.05]));
   }
-  if (o.cape) g.add(lathe([[.1, 1.52], [.2, 1.47], [.29, 1.38], [.34, 1.1], [.4, .7], [.42, .62]], o.cape, 1.02, .78, 32));
-  if (o.coat) g.add(lathe([[.1, 1.5], [.21, 1.45], [.25, 1.3], [.27, 1.0], [.31, .55], [.32, .5]], o.coat, 1.1, .78, 32));
+  if (o.cape) g.add(part('cape', o.cape));
+  if (o.coat) { const c = part('cape', o.coat); c.scale.set(1.04, 1, 1.06); g.add(c); }
   if (o.hipBag) { g.add(rbox(.12, .2, .2, .02, M.fabric(o.hipBag, .9), -.24, .9, .02)); }
-  if (o.bag) { g.add(rbox(.24, .2, .1, .02, M.fabric(o.bag, .9), 0, 1.25, .17)); g.add(mesh(new THREE.TorusGeometry(.26, .012, 5, 24), M.fabric(o.bag), 0, 1.45, 0, 1.3, 0, .6)); }
+  if (o.bag) { g.add(rbox(.24, .2, .1, .02, M.fabric(o.bag, .9), 0, 1.25, .17)); strip(g, [V(-.16, 1.47, .05), V(-.08, 1.42, .16), V(.0, 1.33, .19), V(.06, 1.28, .2)], .035, M.fabric(o.bag)); }
   if (o.belt) g.add(mesh(new THREE.TorusGeometry(.18, .02, 6, 28), o.belt, 0, 1.02, 0, Math.PI / 2, 0, 0, [1.16, .7, 1]));
   if (o.papr) { g.add(rbox(.2, .12, .09, .02, M.paint(0x2e3134, .5), .1, 1.02, -.15, 0, .5)); canister(g, .19, 1.02, -.17, 0, .04, .05); }
   if (o.gown) g.add(mesh(new THREE.CylinderGeometry(.22, .27, .9, 28, 1, true, -1.25, 2.5), o.gown, 0, 1.0, -.02, 0, 0, 0, [1.05, 1, .7]));
-  if (o.tape) for (const s of [-1, 1]) {
-    const w = J.wr(s), a = J.an(s);
-    g.add(mesh(new THREE.CylinderGeometry(.06, .06, .05, 14), o.tape, w.x, w.y + .08, w.z));
-    g.add(mesh(new THREE.CylinderGeometry(.075, .075, .05, 14), o.tape, a.x, .22, a.z));
-  }
   if (o.dosimeter) g.add(rbox(.04, .07, .02, .006, M.paint(0x30302e, .4), .1, 1.33, .15));
-  if (o.vest) g.add(mesh(new THREE.CylinderGeometry(.2, .19, .45, 24, 1, true), o.vest, 0, 1.22, 0, 0, 0, 0, [1.18, 1, .72]));
+  if (o.vest) { g.add(part('vest', o.vest)); g.add(part('vestband', M.reflective())); }
   if (o.padding) { // EOD suit bulk
     g.add(lathe([[.001, .8], [.24, .82], [.27, 1.1], [.28, 1.35], [.25, 1.48], [.12, 1.52]], o.suit, 1.2, .85));
     g.add(rbox(.42, .55, .06, .03, o.suit, 0, 1.15, .2));
@@ -271,9 +297,7 @@ export function figure(o = {}) {
 // Head-and-shoulders bust for displaying masks
 export function bust(gear, gearOpts = {}, mat = M.mannequin()) {
   const g = new THREE.Group();
-  g.add(lathe([[.001, 1.3], [.16, 1.31], [.2, 1.38], [.18, 1.45], [.1, 1.5], [.05, 1.53], [.001, 1.535]], mat, 1.18, .66));
-  g.add(mesh(new THREE.CylinderGeometry(.048, .055, .14, 14), mat, 0, 1.53, 0));
-  g.add(mesh(new THREE.SphereGeometry(.105, 28, 20), mat, 0, 1.645, 0, 0, 0, 0, [.88, 1.13, 1]));
+  g.add(new THREE.Mesh(geo('bust'), vc(mat)));
   for (const h of gear) GEAR[h](g, gearOpts);
   g.position.y = -1.3;
   const w = new THREE.Group(); w.add(g); return w;

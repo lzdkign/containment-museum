@@ -13,3 +13,18 @@ Controls:  joystick lower-left = walk · drag elsewhere = look · tap an object,
 Structure: js/layout.js (floor plan + doors), js/rooms/*.js (one file per gallery; remove a gallery by deleting its
            line in js/rooms/index.js plus its LAYOUT/DOORS entries), js/data.js (all text + narration scripts),
            audio/*.mp3 (ElevenLabs narration, voice "George"), vendor/ (three.js r170, MIT).
+
+v2 (Nov 2026) — realism pass + new west wing
+  Realism:   sculpted suit/figure parts (offline SDF sculpting -> meshopt GLB, assets/fig), CC0 Poly Haven props
+             (assets/props), CC0 ambientCG PBR texture sets (assets/tex: colour/normal/ORM), CC0 Poly Haven HDRI for
+             reflections (assets/env, desaturated at load), soft spot lighting with range cut-off, clearcoat visors.
+  Controls:  analog joystick (small push = stroll, full push = brisk walk, eased); drag-look speeds up with fast drags.
+  Narration: every placard narrated in full (kid line first, then the full sign text); big room-overview button
+             top-right (pulses on entering a room).
+  Map:       map button -> floor plan with room icons, exhibit dots and "you are here"; tap a room or dot to glide there.
+  New:       Gallery 6 Alerts & Warnings (tap any hazard symbol to hear its name + meaning; Emergency Monitoring
+             Station: 8 big buttons play synthesised sirens/alarms — tap again or another to stop),
+             Gallery 7 Gas Mask Station (turntable with big arrows + wall grid of 16 masks, WWI to today),
+             Gallery 8 Vintage Suits (6 historic suits).
+  Credits:   house menu -> "Credits & licences" (all third-party assets are CC0).
+  Sirens are generated in code (js/sirens.js) — no recordings are used.

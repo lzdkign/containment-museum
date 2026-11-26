@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lectern, roomTitle, figure, figureCase, objectCase, B, RB, M, T, canvasPanel, wallText, plinth } from '../common.js';
+import { prop, lectern, roomTitle, figure, figureCase, objectCase, B, RB, M, T, canvasPanel, wallText, plinth } from '../common.js';
 import { stanchions } from '../builders.js';
 import { mesh } from '../figures.js';
 
@@ -166,8 +166,11 @@ function pripyat(ctx) {
   }
   // sideboard, radio, television
   g.add(B(.5, .85, 1.6, M.walnut(), -8.55, .45, -33.4));
-  g.add(B(.32, .4, .5, M.paint(0x3a2f24, .5), -8.55, 1.1, -33.0)); g.add(mesh(new THREE.PlaneGeometry(.34, .26), M.paint(0x1e2320, .2), -8.38, 1.12, -33.0, 0, Math.PI / 2));
-  g.add(B(.24, .16, .42, M.paint(0x4a3a2c, .45), -8.55, .96, -33.85));
+  g.add(prop('television_02', -8.55, .875, -33.0, Math.PI / 2, 1.0));
+  g.add(prop('russian_food_cans_01', -8.5, .875, -33.85, Math.PI / 2 + .3));
+  g.add(prop('alarm_clock_01', -7.38, .775, -30.48, -1.1));
+  g.add(prop('vintage_suitcase', -7.35, .02, -34.25, .04, .85));
+  g.add(prop('old_gas_mask', -8.45, 2.02, -31.2, Math.PI / 2 - .25, 1)); // hung on a hook, as in many Soviet homes
   // wall calendar and toy
   const cal = canvasPanel(.32, .45, (c, W, Hh) => { c.fillStyle = '#f2eee3'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#9b3b2a'; c.fillRect(0, 0, W, Hh * .32); c.fillStyle = '#f2eee3'; c.font = `500 ${Hh * .12}px ${T.SANS}`; c.textAlign = 'center'; c.fillText('1986', W / 2, Hh * .2); c.fillStyle = '#333'; c.font = `400 ${Hh * .045}px ${T.SANS}`; for (let d = 0; d < 30; d++) c.fillText(String(d + 1), W * (.12 + (d % 7) * .127), Hh * (.42 + Math.floor(d / 7) * .11)); c.strokeStyle = '#9b3b2a'; c.lineWidth = 3; c.beginPath(); c.arc(W * (.12 + (25 % 7) * .127), Hh * (.42 + 3 * .11) - 6, 13, 0, 6.28); c.stroke(); }, { ppm: 900, frame: false });
   cal.position.set(xb + .02, 1.7, -29.6); cal.rotation.y = Math.PI / 2; g.add(cal);

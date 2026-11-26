@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lectern, roomTitle, figure, B, RB, M, T, canvasPanel, wallText, plinth } from '../common.js';
+import { prop, lectern, roomTitle, figure, B, RB, M, T, canvasPanel, wallText, plinth } from '../common.js';
 import { bench } from '../builders.js';
 import { LAYOUT } from '../layout.js';
 import { ROOMS, EX } from '../data.js';
@@ -66,6 +66,7 @@ export default function build(ctx) {
   ctx.shadow(0, -9, 1.1);
 
   // --- Benches ---
+  for (const [x, z] of [[-8.25, -.9], [8.25, -.9], [-8.3, -17.2], [8.3, -17.2]]) { ctx.add(prop('potted_plant_02', x, 0, z, x * .3 + z, 2.1)); ctx.collider(x - .55, z - .55, x + .55, z + .55); }
   for (const x of [-4.6, 4.6]) { const b = bench(2.4); b.position.set(x, 0, -9); b.rotation.y = Math.PI / 2; ctx.add(b); ctx.collider(x - .3, -10.25, x + .3, -7.75); ctx.shadow(x, -9, .7, .003, .3); }
 
   // --- Reception desk ---

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lectern, roomTitle, B, RB, M, T, canvasPanel, wallText, plinth, priceTag } from '../common.js';
+import { prop, lectern, roomTitle, B, RB, M, T, canvasPanel, wallText, plinth, priceTag } from '../common.js';
 import { mesh } from '../figures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -124,6 +124,7 @@ export default function build(ctx) {
   sp.position.set(-13.0, 0, -8.2); ctx.exhibit('shop_cards', sp, { light: { pos: [-12.0, h - .3, -8.2], target: [-13, 1.0, -8.2], angle: .45, intensity: 1.2 }, stop: [-11.6, -6.6, -13, 1.0, -8.2] });
 
   // register counter
+  for (const [x, z] of [[-22.3, -.9]]) { ctx.add(prop('potted_plant_02', x, 0, z, x, 1.5)); ctx.collider(x - .45, z - .45, x + .45, z + .45); }
   const ctr = new THREE.Group(); ctr.add(B(.75, 1.0, 2.6, M.oak(), 0, .5, 0)); ctr.add(B(.85, .04, 2.7, M.paint(0xf2efe9, .3), 0, 1.02, 0));
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(.28, .2), M.emissive(0xd8e0e6, .5)); scr.position.set(.0, 1.25, -.6); scr.rotation.y = -Math.PI / 2 + .4; ctr.add(scr);
   ctr.add(mesh(new THREE.CylinderGeometry(.02, .05, .16, 12), M.blackSatin(), .05, 1.1, -.6));

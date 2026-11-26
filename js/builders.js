@@ -36,7 +36,11 @@ export class Batcher {
       const key = m.material.uuid + (cast ? 'c' : 'n');
       let g = m.geometry.clone();
       if (!g.index) { const n = g.attributes.position.count, idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i; g.setIndex(new THREE.BufferAttribute(idx, 1)); }
-      for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+      const vcol = !!m.material.vertexColors;
+      for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', ...(vcol ? ['color'] : [])].includes(a)) g.deleteAttribute(a);
+      if (vcol && !g.attributes.color) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 4).fill(1), 4));
+      if (vcol && g.attributes.color.itemSize === 3) { const c3 = g.attributes.color, c4 = new Float32Array(c3.count * 4); for (let i = 0; i < c3.count; i++) { c4[i * 4] = c3.getX(i); c4[i * 4 + 1] = c3.getY(i); c4[i * 4 + 2] = c3.getZ(i); c4[i * 4 + 3] = 1; } g.setAttribute('color', new THREE.BufferAttribute(c4, 4)); }
+      if (m.matrixWorld.determinant() < 0 && g.index) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } }
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
       if (!g.attributes.normal) g.computeVertexNormals();
       g.applyMatrix4(m.matrixWorld);

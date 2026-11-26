@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lectern, roomTitle, figure, B, M, T, canvasPanel, wallText, plinth } from '../common.js';
+import { prop, lectern, roomTitle, figure, B, M, T, canvasPanel, wallText, plinth } from '../common.js';
 
 const LV = [
   { id: 'l_a', L: 'A', x: 42.0, scen: 'Leaking chlorine rail tank', fig: () => figure({ encap: true, suit: M.coated(0x9fae3a, .4), gloves: M.rubber(0x2b2f27, .5), boots: M.rubber(0x1a1a1a, .55), tallBoots: true }) },
@@ -42,6 +42,13 @@ export default function build(ctx) {
     sc.position.set(lv.x, 2.9, -.16); sc.rotation.y = Math.PI; ctx.add(sc);
     lectern(ctx, lv.id, lv.x - .7, zP - 1.45, Math.PI);
   }
+  // scenario props on the platform (CC0 models)
+  ctx.add(prop('industrial_pastic_container', 39.75, .3, -2.55, -.4, .8));
+  ctx.add(prop('WetFloorSign_01', 38.0, .3, -3.55, .5));
+  ctx.add(prop('bleach_bottle', 36.35, .3, -3.35, .3)); ctx.add(prop('bleach_bottle', 36.5, .3, -3.2, -.6));
+  ctx.add(prop('medical_box', 33.2, .3, -3.45, -.25, .8));
+  ctx.add(prop('plastic_jerrycan', 31.7, .3, -2.75, .6));
+  ctx.add(prop('metal_jerrycan_green', 42.85, .3, -2.6, -.5));
   ctx.light({ pos: [37.2, h - .4, -1.6], target: [37.2, 3.3, -.2], angle: .9, intensity: .45, fixture: false });
   const ch = canvasPanel(4.4, 2.8, chart, { ppm: 360 }); ch.position.set(44.83, 1.9, -9); ch.rotation.y = -Math.PI / 2; ctx.add(ch);
   ctx.exhibitBox('l_chart', new THREE.Box3(new THREE.Vector3(44.75, .5, -11.2), new THREE.Vector3(44.9, 3.3, -6.8)));
