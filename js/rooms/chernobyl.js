@@ -101,7 +101,7 @@ function corium() {
 }
 
 function elephantsFoot(ctx) {
-  const g = new THREE.Group(), wm = M.wall(0x3b3d40), cr = M.concreteRaw();
+  const g = new THREE.Group(), wm = M.wall(0x7d6a52), cr = M.concreteRaw();
   // niche front wall with window (x = 6.6), spanning z -41.85..-36.2
   const fz0 = -41.85, fz1 = -36.2, wz0 = -39.9, wz1 = -38.1, wy0 = .55, wy1 = 1.75, H = 3.6, X = 6.6;
   g.add(B(.3, H, wz0 - fz0, wm, X, H / 2, (fz0 + wz0) / 2)); g.add(B(.3, H, fz1 - wz1, wm, X, H / 2, (wz1 + fz1) / 2));
@@ -140,7 +140,7 @@ function pripyat(ctx) {
   }, { ppm: 160, frame: false });
   paper.position.set(xb + .01, H / 2, (z0 + z1) / 2); paper.rotation.y = Math.PI / 2; g.add(paper);
   for (const z of [z0, z1]) {
-    g.add(B(2.4, H, .1, M.wall(0x3b3d40), (xb + x1) / 2 + .05, H / 2, z));
+    g.add(B(2.4, H, .1, M.wall(0x7d6a52), (xb + x1) / 2 + .05, H / 2, z));
     const sp = canvasPanel(2.24, H, (c, W, Hh) => { c.fillStyle = '#c4b99d'; c.fillRect(0, 0, W, Hh); c.fillStyle = 'rgba(70,55,35,.25)'; c.fillRect(0, Hh - 22, W, 22); }, { ppm: 60, frame: false });
     sp.position.set((xb + x1) / 2 + .03, H / 2, z + (z === z0 ? .051 : -.051)); sp.rotation.y = z === z0 ? 0 : Math.PI; g.add(sp);
   }
@@ -220,7 +220,7 @@ function zoneMap(g, W, H) {
 export default function build(ctx) {
   const h = ctx.room.h;
   // Intro partition
-  const part = B(5, 3.6, .3, M.wall(0x2e3033), 4.1, 1.8, -21.2); ctx.add(part); ctx.collider(1.6, -21.35, 6.6, -21.05);
+  const part = B(5, 3.6, .3, M.wall(0x6e5d48), 4.1, 1.8, -21.2); ctx.add(part); ctx.collider(1.6, -21.35, 6.6, -21.05);
   roomTitle(ctx, 4.1, 2.75, -21.04, 0, 'Chernobyl, 1986', 'Gallery 1', { width: 4.4, size: .44 });
   ctx.label('ch_intro', 3.5, 1.45, -21.04, 0, { w: 1.3, h: .86, theme: 'dark', ppm: 750 });
   ctx.marker('ch_intro', 4.5, 1.15, -21.04, 0);

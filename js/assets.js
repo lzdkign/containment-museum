@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/RGBELoader.js';
 
 export const FIG_PARTS = ['mannequin', 'fitted', 'coverall', 'bulky', 'encap', 'head', 'bust', 'hand', 'glove', 'gauntlet', 'shoe', 'boot', 'stocking', 'hood', 'cape', 'vest', 'vestband'];
-export const PROPS = ['old_gas_mask', 'potted_plant_02', 'television_02', 'russian_food_cans_01', 'vintage_suitcase', 'alarm_clock_01', 'medical_box', 'plastic_jerrycan', 'bleach_bottle', 'metal_jerrycan_green', 'WetFloorSign_01', 'vintage_radio_transceiver', 'industrial_pastic_container'];
+export const PROPS = ['old_gas_mask', 'potted_plant_02', 'potted_plant_04', 'television_02', 'russian_food_cans_01', 'vintage_suitcase', 'alarm_clock_01', 'medical_box', 'plastic_jerrycan', 'bleach_bottle', 'metal_jerrycan_green', 'WetFloorSign_01', 'vintage_radio_transceiver', 'industrial_pastic_container'];
 export const TEXSETS = ['fabric', 'canvas', 'tyvek', 'cotton', 'rubber', 'leather', 'concrete', 'concreteRaw', 'plaster', 'terrazzo', 'oak', 'woodfloor'];
 
 const base = (window.__ASSET_BASE || './assets/');

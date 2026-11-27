@@ -1,16 +1,16 @@
 // Floor plan (metres). x east, z south (entrance at z=0, galleries go north = -z).
 // To remove a gallery: delete its entry here, its doors below, and its line in rooms/index.js.
 export const LAYOUT = [
-  { id: 'lobby',      x0: -9, x1: 9,  z0: -18, z1: 0,  h: 7.0, floor: 'terrazzo',  wall: 0xe8e4db, ceil: 0xefece6, hemi: [0xfff6e8, 0x6b6257, .55], env: .55 },
-  { id: 'chernobyl',  x0: -9, x1: 9,  z0: -42, z1: -18, h: 5.6, floor: 'concrete:96',  wall: 0x505357, ceil: 0x2a2b2d, hemi: [0xd9e2ea, 0x2a2622, .3], env: .3 },
-  { id: 'meltdowns',  x0: 9,  x1: 29, z0: -42, z1: -18, h: 5.2, floor: 'concrete:104', wall: 0x5e6367, ceil: 0x2a2b2d, hemi: [0xe8ecef, 0x302b26, .3], env: .3 },
-  { id: 'situations', x0: 29, x1: 45, z0: -42, z1: -18, h: 4.6, floor: 'concrete:84',  wall: 0x3d4044, ceil: 0x252628, hemi: [0xdfe6ee, 0x221f1c, .26], env: .26 },
-  { id: 'levels',     x0: 29, x1: 45, z0: -18, z1: 0,  h: 5.0, floor: 'concrete:150', wall: 0xeeece7, ceil: 0xe9e7e2, hemi: [0xffffff, 0x8a857c, .5], env: .5 },
-  { id: 'suits',      x0: 9,  x1: 29, z0: -18, z1: 0,  h: 5.2, floor: 'concrete:112', wall: 0x7b7a74, ceil: 0x2c2c2c, hemi: [0xfff3e2, 0x3a342d, .3], env: .3 },
-  { id: 'shop',       x0: -23, x1: -9, z0: -18, z1: 0, h: 4.2, floor: 'oak',      wall: 0xf3f1ec, ceil: 0xf1efea, hemi: [0xfffaf0, 0x8a7c68, .6], env: .6 },
-  { id: 'alerts',     x0: -23, x1: -9, z0: -26, z1: -18, h: 4.4, floor: 'concrete:120', wall: 0xe6e3dc, ceil: 0x2a2b2d, hemi: [0xf4f1ea, 0x4a453e, .42], env: .42 },
-  { id: 'masks',      x0: -23, x1: -9, z0: -34, z1: -26, h: 4.4, floor: 'concrete:92',  wall: 0x5a5c5f, ceil: 0x232426, hemi: [0xe6e9ee, 0x2a2622, .45], env: .45 },
-  { id: 'vintage',    x0: -23, x1: -9, z0: -42, z1: -34, h: 4.4, floor: 'concrete:110', wall: 0x77736b, ceil: 0x2c2c2c, hemi: [0xfff1de, 0x3a342d, .32], env: .32 },
+  { id: 'lobby',      x0: -9, x1: 9,  z0: -18, z1: 0,  h: 7.0, floor: 'terrazzo',  wall: 0xe3cfae, ceil: 0xefece6, hemi: [0xfff6e8, 0x8a7a64, 0.95], env: 0.8, accent: 0xffd9a0 },
+  { id: 'chernobyl',  x0: -9, x1: 9,  z0: -42, z1: -18, h: 5.6, floor: 'concrete:118',  wall: 0x9a8262, ceil: 0x8c7f6e, hemi: [0xfff2e0, 0x8a7a64, 0.75], env: 0.65, accent: 0x7dffa8 },
+  { id: 'meltdowns',  x0: 9,  x1: 29, z0: -42, z1: -18, h: 5.2, floor: 'concrete:124', wall: 0xa58c69, ceil: 0x8c7f6e, hemi: [0xfff2e0, 0x8a7a64, 0.75], env: 0.65, accent: 0xff7a50 },
+  { id: 'situations', x0: 29, x1: 45, z0: -42, z1: -18, h: 4.6, floor: 'concrete:110',  wall: 0x987f5f, ceil: 0x82766a, hemi: [0xfff0dc, 0x8a7a64, 0.72], env: 0.62, accent: 0xffc93c },
+  { id: 'levels',     x0: 29, x1: 45, z0: -18, z1: 0,  h: 5.0, floor: 'concrete:150', wall: 0xe0cba8, ceil: 0xe9e7e2, hemi: [0xffffff, 0x8a7a64, 0.9], env: 0.75, accent: 0x6fd3ff },
+  { id: 'suits',      x0: 9,  x1: 29, z0: -18, z1: 0,  h: 5.2, floor: 'concrete:130', wall: 0xc4ab84, ceil: 0x8c7f6e, hemi: [0xfff3e2, 0x8a7a64, 0.8], env: 0.68, accent: 0xffb35c },
+  { id: 'shop',       x0: -23, x1: -9, z0: -18, z1: 0, h: 4.2, floor: 'oak',      wall: 0xead8b8, ceil: 0xf1efea, hemi: [0xfffaf0, 0x8a7a64, 0.95], env: 0.8, accent: 0xffe0b0 },
+  { id: 'alerts',     x0: -23, x1: -9, z0: -26, z1: -18, h: 4.4, floor: 'concrete:120', wall: 0xdcc5a0, ceil: 0x8c7f6e, hemi: [0xf4f1ea, 0x8a7a64, 0.85], env: 0.7, accent: 0xff5a48 },
+  { id: 'masks',      x0: -23, x1: -9, z0: -34, z1: -26, h: 4.4, floor: 'concrete:112',  wall: 0x9c8464, ceil: 0x82766a, hemi: [0xfff2e0, 0x8a7a64, 0.75], env: 0.65, accent: 0x52e0cf },
+  { id: 'vintage',    x0: -23, x1: -9, z0: -42, z1: -34, h: 4.4, floor: 'concrete:124', wall: 0xbfa27a, ceil: 0x8c7f6e, hemi: [0xfff1de, 0x8a7a64, 0.78], env: 0.66, accent: 0xffc888 },
 ];
 export const DOOR_H = 3.4;
 export const DOORS = [

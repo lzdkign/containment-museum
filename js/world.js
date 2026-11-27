@@ -11,10 +11,10 @@ export const world = {
 
 export function makeCtx(scene, room) {
   const root = new THREE.Group(); root.name = room.id; scene.add(root);
-  const batch = new Batcher(), loose = [];
+  const batch = new Batcher(), loose = [], occupied = [];
   const ctx = {
-    room, root, cx: (room.x0 + room.x1) / 2, cz: (room.z0 + room.z1) / 2,
-    add(obj) { obj.updateMatrixWorld(true); collectLoose(obj); batch.addObject(obj); return obj; },
+    room, root, occupied, shell: false, cx: (room.x0 + room.x1) / 2, cz: (room.z0 + room.z1) / 2,
+    add(obj) { obj.updateMatrixWorld(true); if (!ctx.shell) { const b = new THREE.Box3().setFromObject(obj); if (!b.isEmpty()) occupied.push(b); } collectLoose(obj); batch.addObject(obj); return obj; },
     // Register a viewable exhibit
     exhibit(id, obj, { collide = true, pad = 0.05, light, lights, marker, stop, hitPad = 0.05 } = {}) {
       obj.updateMatrixWorld(true);
@@ -69,6 +69,9 @@ export function makeCtx(scene, room) {
 
 // Walls, floor, ceiling, doors for one room.
 export function buildShell(ctx, activeIds) {
+  ctx.shell = true; try { buildShellInner(ctx, activeIds); } finally { ctx.shell = false; }
+}
+function buildShellInner(ctx, activeIds) {
   const r = ctx.room, w = r.x1 - r.x0, d = r.z1 - r.z0, h = r.h;
   const fl = r.floor.startsWith('concrete') ? M.polishedConcrete(+r.floor.split(':')[1]) : r.floor === 'terrazzo' ? M.terrazzo() : M.oakFloor();
   const unit = r.floor === 'terrazzo' ? 1.6 : r.floor === 'oak' ? [1.0, 2.0] : 4;
@@ -167,4 +170,4 @@ export class LightPool {
     if (l.castShadow) { l.shadow.camera.far = a.pos.distanceTo(a.target) + 6; l.shadow.camera.updateProjectionMatrix(); LightPool.shadowDirty = true; }
   }
 }
-LightPool.SCALE = 60; LightPool.shadowDirty = true;
+LightPool.SCALE = 72; LightPool.shadowDirty = true;

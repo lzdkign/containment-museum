@@ -9,6 +9,7 @@ import { ROOMS, EX } from './data.js';
 import { ICON } from './icons.js';
 import { setAniso } from './textures.js';
 import { loadAssets, A } from './assets.js';
+import { decorate, lobbyScreen } from './decor.js';
 import { Sirens } from './sirens.js';
 import { MaskStation } from './rooms/masks.js';
 import { SIRENS, MASKS } from './data.js';
@@ -25,7 +26,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 const MAX_DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2);
 let dpr = Math.min(MAX_DPR, isMobile ? 1.5 : 2);
 renderer.setPixelRatio(dpr);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 setAniso(renderer.capabilities.getMaxAnisotropy());
@@ -64,6 +65,7 @@ async function build() {
     const ctx = makeCtx(scene, r);
     buildShell(ctx, activeIds);
     try { BUILDERS[r.id](ctx); } catch (e) { console.error('room build failed', r.id, e); }
+    try { if (r.id === 'lobby') lobbyScreen(ctx, -5.3, 2.7, -17.9, 0, 2.4); decorate(ctx, activeIds); } catch (e) { console.error('decor failed', r.id, e); }
     ctx.finish(); roomRoots[r.id] = ctx.root;
     world.rooms.push(r);
   }
@@ -377,6 +379,25 @@ $('#enter').addEventListener('click', () => {
   if (document.documentElement.requestFullscreen && !isMobile) document.documentElement.requestFullscreen().catch(() => { });
 });
 
+// ---------- Dust motes (very subtle drifting specks in the light) ----------
+const motes = (() => {
+  const N = isMobile ? 160 : 260, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 14; pos[i * 3 + 1] = .4 + Math.random() * 3.4; pos[i * 3 + 2] = (Math.random() - .5) * 14; seed[i] = Math.random() * 100; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,244,225,1)'); gr.addColorStop(1, 'rgba(255,244,225,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const m = new THREE.PointsMaterial({ size: .035, map: new THREE.CanvasTexture(c), transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 5; scene.add(p);
+  return { p, pos, seed, N, update(dt, t) {
+    const cp = controls.pos;
+    for (let i = 0; i < N; i++) { const k = i * 3, s = seed[i];
+      pos[k] += Math.sin(t * .13 + s) * dt * .05; pos[k + 1] += Math.sin(t * .09 + s * 1.7) * dt * .03 - dt * .006; pos[k + 2] += Math.cos(t * .11 + s) * dt * .05;
+      if (pos[k] - cp.x > 7) pos[k] -= 14; else if (cp.x - pos[k] > 7) pos[k] += 14;
+      if (pos[k + 2] - cp.z > 7) pos[k + 2] -= 14; else if (cp.z - pos[k + 2] > 7) pos[k + 2] += 14;
+      if (pos[k + 1] < .3) pos[k + 1] = 3.8; }
+    g.attributes.position.needsUpdate = true;
+  } };
+})();
+
 // ---------- Loop ----------
 const clock = new THREE.Clock(); let acc = 0, frames = 0, lastPick = 0;
 const fwd = new THREE.Vector3();
@@ -402,6 +423,7 @@ function loop() {
   pool.update(camera, dt);
   if (LightPool.shadowDirty) { renderer.shadowMap.needsUpdate = true; LightPool.shadowDirty = false; }
   const tnow = performance.now() / 1000;
+  motes.update(dt, tnow);
   for (const tk of world.tickers) { if (!world.active.has(tk.room)) continue; tk.acc += dt; if (tk.acc >= tk.every) { tk.acc = 0; tk.fn(tnow); } }
   if ((lastPick += dt) > .25) { lastPick = 0; nearbyCheck(); updateMaskbar(); updateYouDot(); if (mapov.classList.contains('show')) updateMapYou(); }
   renderer.render(scene, camera);
