@@ -34,3 +34,10 @@ v6 (Nov 27 2026) — Chemical Store always open
   Tap the hatch, or the big yellow STORE button (Chemistry Class menu, and next to the ear button while finding bottles),
   to open a picture menu of every supply (glue first). Spell the word (letters shown faintly) and it is delivered.
   Ordering a bottle the current experiment needs ticks it off the recipe. Test: museum-tools/func6.mjs.
+
+v7 (Nov 27 2026) — re-ordering made obvious
+  Yellow bag button on the lab's top bar opens the store from anywhere. Store has a big "ORDER MORE / ORDER AGAIN /
+  ORDER ANOTHER <item>" button on top (last item ordered, glue by default) that goes straight to spelling.
+  When an experiment's supply is missing: red item name + ORDER pill on the recipe card and a big pulsing
+  "ALL GONE! ORDER GLUE" button at the bottom. Win card and Chemistry Class menu have "ORDER MORE <item>" buttons.
+  Last ordered item saved as "last" in containment.lab.v5 (old saves still load). Test: museum-tools/func7.mjs.

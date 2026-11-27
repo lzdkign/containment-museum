@@ -56,13 +56,13 @@ export const LabCtl = {
     this.soot = el('canvas', { id: 'soot' }); this.flash = el('div', { id: 'flash' }); this.smoke = el('div', { id: 'smoke' });
     this.wipe = el('button', { id: 'wipebtn', className: 'labbtn big' }, ICON.wipe); this.wipe.setAttribute('aria-label', 'Wipe visor');
     this.hud = el('div', { id: 'labhud' });
-    this.hud.innerHTML = `<div class="lh-missions">${[['sort', 'barrel'], ['spill', 'drop'], ['mix', 'flask'], ['geiger', 'geiger'], ['free', 'sparkle'], ['exp', 'lesson']].map(([id, ic]) => `<button class="labbtn m" data-m="${id}" aria-label="${id}">${ICON[ic]}<i class="tick">✓</i></button>`).join('')}<button class="labbtn exit" data-m="exit" aria-label="Exit lab">${ICON.elevator}</button></div><div class="lh-choices"></div><div class="lh-geiger"><div class="g-dial"><i></i></div></div>`;
+    this.hud.innerHTML = `<div class="lh-missions">${[['sort', 'barrel'], ['spill', 'drop'], ['mix', 'flask'], ['geiger', 'geiger'], ['free', 'sparkle'], ['exp', 'lesson']].map(([id, ic]) => `<button class="labbtn m" data-m="${id}" aria-label="${id}">${ICON[ic]}<i class="tick">✓</i></button>`).join('')}<button class="labbtn store" data-m="store" aria-label="Chemical store">${ICON.bag}</button><button class="labbtn exit" data-m="exit" aria-label="Exit lab">${ICON.elevator}</button></div><div class="lh-choices"></div><div class="lh-geiger"><div class="g-dial"><i></i></div></div>`;
     this.suitBtn = el('button', { id: 'suitbtn', className: 'labbtn big' }, ICON.suit); this.suitBtn.setAttribute('aria-label', 'Put on suit');
     for (const e of [this.visor, this.soot, this.flash, this.smoke, this.wipe, this.hud, this.suitBtn]) body.appendChild(e);
     for (const e of [this.wipe, this.hud, this.suitBtn]) e.addEventListener('pointerdown', ev => ev.stopPropagation());
     this.wipe.addEventListener('click', () => this.wipeVisor());
     this.suitBtn.addEventListener('click', () => this.suitUp());
-    this.hud.querySelectorAll('.lh-missions button').forEach(b => b.addEventListener('click', () => b.dataset.m === 'exit' ? this.elevatorDown() : this.start(b.dataset.m)));
+    this.hud.querySelectorAll('.lh-missions button').forEach(b => b.addEventListener('click', () => b.dataset.m === 'exit' ? this.elevatorDown() : b.dataset.m === 'store' ? (this.exp && this.exp.openStore(true)) : this.start(b.dataset.m)));
     this.hud.querySelector('[data-m="exp"]').classList.add('exp');
     addEventListener('resize', () => this.sizeSoot()); this.sizeSoot();
   },
