@@ -284,6 +284,25 @@ body.shake canvas{animation:labshake .5s}
 #exp .x-lv em.lk{background:#6d7177;right:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px}
 #exp .x-lv.locked img{opacity:.25}
 #exp .x-lv.next{animation:xpulse 1.2s infinite;border-color:#46c46e}
+#exp .x-prow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#exp .x-storebtn{display:flex;align-items:center;gap:8px;border:3px solid #1d1c1a;border-radius:999px;background:#f2c21b;color:#1d1c1a;padding:8px 18px;font:800 17px Inter,sans-serif;letter-spacing:.08em;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+#exp .x-storebtn svg{width:28px;height:28px}
+#exp .x-bar .x-storebtn{height:66px;padding:0 20px;font-size:19px}
+#exp .x-storebtn:active{transform:scale(.95)}
+#exp .x-shop{position:fixed;inset:0;align-items:center;justify-content:center;background:rgba(10,12,14,.35);pointer-events:auto}
+#exp .x-shop .x-card{max-height:calc(100vh - 30px);overflow:auto}
+#exp .x-open{font:800 13px Inter,sans-serif;font-style:normal;letter-spacing:.12em;color:#fff;background:#1f9a4a;border-radius:8px;padding:3px 8px;margin-right:6px}
+#exp .x-goods{display:grid;grid-template-columns:repeat(5,84px);gap:10px}
+#exp .x-good{width:84px;height:84px;border-radius:16px;border:3px solid #1d1c1a;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px}
+#exp .x-good img{width:50px;height:50px}
+#exp .x-good span{font:800 12px/1 Inter,Arial,sans-serif;letter-spacing:.04em;color:#1d1c1a}
+#exp .x-good:active{transform:scale(.95)}
+#exp .x-good[data-id="glue"]{background:#fff6d6;border-color:#f08a24}
+#exp .x-good.need{animation:xpulse 1.1s infinite;border-color:#46c46e}
+#exp .x-kx{display:none;width:48px;height:48px;border-radius:50%;border:0;background:#e2dccf;color:#1d1c1a;place-items:center}
+#exp .x-kx svg{width:26px;height:26px}
+#exp .x-key.shopmode .x-kx{display:grid}
+@media (max-width:520px),(max-height:430px){#exp .x-goods{grid-template-columns:repeat(7,64px);gap:6px}#exp .x-good{width:64px;height:64px}#exp .x-good img{width:36px;height:36px}#exp .x-good span{font-size:10px}}
 #exp .x-suits{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;background:#1d1c1a;color:#f6f3ea;padding:8px 16px;font:700 14px Inter,sans-serif}
 #exp .x-suits svg{width:22px;height:22px}
 #exp .x-stamp{display:flex;align-items:center;gap:8px;color:#2e8a4c;border:3px solid #2e8a4c;border-radius:10px;padding:6px 12px;transform:rotate(-2deg)}

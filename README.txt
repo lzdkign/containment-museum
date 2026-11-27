@@ -28,3 +28,9 @@ v2 (Nov 2026) — realism pass + new west wing
              Gallery 8 Vintage Suits (6 historic suits).
   Credits:   house menu -> "Credits & licences" (all third-party assets are CC0).
   Sirens are generated in code (js/sirens.js) — no recordings are used.
+
+v6 (Nov 27 2026) — Chemical Store always open
+  The store hatch in Chemistry Class no longer has a closed metal shutter: it shows a green "OPEN · TAP TO ORDER" sign.
+  Tap the hatch, or the big yellow STORE button (Chemistry Class menu, and next to the ear button while finding bottles),
+  to open a picture menu of every supply (glue first). Spell the word (letters shown faintly) and it is delivered.
+  Ordering a bottle the current experiment needs ticks it off the recipe. Test: museum-tools/func6.mjs.

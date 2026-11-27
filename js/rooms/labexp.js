@@ -100,7 +100,16 @@ export function buildExp(ctx, L) {
   const stt = wallText([{ text: 'CHEMICAL STORE', size: .14, font: 'sans', weight: 700, spacing: .2 }, { text: 'Orders · Label maker', size: .07, font: 'sans', weight: 400, gap: .05 }], { width: 2.0, height: .3, color: '#2c2a26', align: 'center' });
   stt.position.set(HX, 2.35, HZ - .01); stt.rotation.y = Math.PI; ctx.add(stt);
   L.shutter = new THREE.Group(); for (let i = 0; i < 9; i++) L.shutter.add(B(1.7, .1, .03, M.paint(0xb9bec4, .45, .6), 0, -.45 + i * .112, 0));
-  L.shutter.position.set(HX, 1.5, HZ - .1); L.shutter.traverse(o => { if (o.isMesh) o.userData.noBatch = true; }); ctx.root.add(L.shutter); L.shutterY = 1.5;
+  L.shutter.position.set(HX, 2.6, HZ - .1); L.shutter.traverse(o => { if (o.isMesh) o.userData.noBatch = true; }); L.shutter.visible = false; ctx.root.add(L.shutter); L.shutterY = 2.6;
+  // v6: the store is ALWAYS open — no shutter, a glowing green OPEN sign, and the whole hatch is tappable
+  { const c = T.makeCanvas(512, 200), g = c.getContext('2d');
+    g.fillStyle = '#1f9a4a'; g.beginPath(); g.roundRect ? g.roundRect(6, 6, 500, 188, 36) : g.rect(6, 6, 500, 188); g.fill();
+    g.strokeStyle = '#d6ffe2'; g.lineWidth = 10; g.stroke();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = '800 104px Inter, Arial, sans-serif'; g.fillText('OPEN', 256, 118);
+    g.font = '700 40px Inter, Arial, sans-serif'; g.fillStyle = '#eaffef'; g.fillText('TAP TO ORDER', 256, 172);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(.8, .31), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false }));
+    sg.position.set(HX + .35, 1.82, HZ - .12); sg.rotation.y = Math.PI; sg.userData.noBatch = true; ctx.root.add(sg); L.openSign = sg; }
+  world.buttons.push({ room: 'lab', box: new THREE.Box3(V(HX - 1.0, .85, HZ - .6), V(HX + 1.0, 2.5, HZ + .02)), kind: 'store', id: 'store', action: () => L.exp && L.exp.openStore(false) });
   // label maker
   ctx.add(RB(.32, .08, .2, .02, M.paint(0xf2c21b, .45), HX - .65, .995, HZ - .3)); ctx.add(B(.18, .01, .06, M.emissive(0x9fe0ff, .8), HX - .65, 1.04, HZ - .34));
   L.delivery = makeBottle(); L.delivery.mesh.position.set(HX + .2, .955, HZ - .3); L.delivery.mesh.rotation.y = Math.PI / 2; ctx.root.add(L.delivery.mesh); paintBottle(L.delivery, null);

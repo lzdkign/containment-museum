@@ -34,6 +34,8 @@ export const LEVELS = [
 const SMOKE = (id) => { const c = new THREE.Color(ITEMS[id] ? ITEMS[id].c : '#b49ad8'); return `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},.8)`; };
 const DISTRACT = 'ABCDEFGHIKLMNOPRSTUWY';
 const KEY = 'containment.lab.v5';
+// everything the always-open Chemical Store sells (glue first: it is the one kids run out of)
+const SHOP = ['glue', 'starch', 'oil', 'yeast', 'sugar', 'salt', 'soda', 'vinegar', 'water', 'soap', 'lemon', 'cabbage', 'blue', 'yellow', 'red', 'tablet', 'milk', 'sand', 'peroxide'];
 
 export const Exp = {
   phase: null, lv: 0, misses: 0,
@@ -54,9 +56,16 @@ export const Exp = {
     root.innerHTML = `
       <div class="x-recipe"><div class="x-rh"><b></b><button class="x-rr" aria-label="Hear the recipe">${ICON.replay}</button></div><div class="x-rows"></div></div>
       <div class="x-bar"></div>
-      <div class="x-key"><div class="x-kh"><img alt=""><button class="x-kr" aria-label="Hear it again">${ICON.replay}</button></div><div class="x-slots"></div><div class="x-tiles"></div></div>
-      <div class="x-pick"><div class="x-card"><div class="x-ph"><b>CHEMISTRY CLASS</b><span>Experiments</span><button class="x-close" aria-label="Close">${ICON.close}</button></div><div class="x-levels"></div><button class="x-suits">${ICON.trophy}<span>My Suits</span></button></div></div>
+      <div class="x-key"><div class="x-kh"><img alt=""><button class="x-kr" aria-label="Hear it again">${ICON.replay}</button><button class="x-kx" aria-label="Back to the store">${ICON.close}</button></div><div class="x-slots"></div><div class="x-tiles"></div></div>
+      <div class="x-pick"><div class="x-card"><div class="x-ph"><b>CHEMISTRY CLASS</b><span>Experiments</span><button class="x-close" aria-label="Close">${ICON.close}</button></div><div class="x-levels"></div><div class="x-prow"><button class="x-suits">${ICON.trophy}<span>My Suits</span></button><button class="x-storebtn">${ICON.bag}<span>STORE</span></button></div></div></div>
+      <div class="x-shop"><div class="x-card"><div class="x-ph"><b>CHEMICAL STORE</b><span><em class="x-open">OPEN</em> Tap what you need</span><button class="x-close x-shx" aria-label="Close store">${ICON.close}</button></div><div class="x-goods"></div></div></div>
       <div class="x-win"><div class="x-card"><div class="x-stamp">${ICON.check}<b>EXPERIMENT COMPLETE</b></div><div class="x-prize"><span class="x-sn"></span><span class="x-se"></span></div><div class="x-wb"><button class="labbtn big x-see" aria-label="See my suit">${ICON.trophy}</button><button class="labbtn big x-next" aria-label="Next experiment">${ICON.next}</button></div></div></div>`;
+    this.shop = $('.x-shop', root);
+    $('.x-storebtn', root).addEventListener('click', () => this.openStore(true));
+    $('.x-shx', root).addEventListener('click', () => this.leaveStore());
+    $('.x-kx', root).addEventListener('click', () => { if (this.shopRet) { this.kb = null; this.phase = 'shop'; this.show(['shop']); } });
+    const goods = $('.x-goods', root);
+    for (const id of SHOP) { const b = el('button', { class: 'x-good', 'data-id': id, 'aria-label': 'Order ' + ITEMS[id].word }, `<img src="${picURL(id, 96)}" alt=""><span>${ITEMS[id].word}</span>`); b.addEventListener('click', () => this.orderItem(id)); goods.appendChild(b); }
     this.rec = $('.x-recipe', root); this.rows = $('.x-rows', root); this.bar = $('.x-bar', root); this.key = $('.x-key', root); this.pick = $('.x-pick', root); this.win = $('.x-win', root);
     $('.x-rr', root).addEventListener('click', () => this.say('x_lv' + (this.lv + 1)));
     $('.x-kr', root).addEventListener('click', () => this.kb && this.say('x_s_' + this.kb.id));
@@ -65,7 +74,7 @@ export const Exp = {
     $('.x-see', root).addEventListener('click', () => { this.win.classList.remove('show'); this.seeCase(this.lastWon); });
     $('.x-next', root).addEventListener('click', () => { this.win.classList.remove('show'); this.lv < LEVELS.length - 1 ? this.startLevel(this.lv + 1) : this.open(); });
   },
-  show(which) { for (const k of ['rec', 'bar', 'key', 'pick', 'win']) this[k].classList.toggle('show', which.includes(k)); },
+  show(which) { for (const k of ['rec', 'bar', 'key', 'pick', 'win', 'shop']) this[k].classList.toggle('show', which.includes(k)); },
   open() {
     this.closeKeys(); this.phase = 'pick'; this.root.classList.add('on'); this.show(['pick']);
     const n = this.won.size, box = $('.x-levels', this.root); box.innerHTML = '';
@@ -74,7 +83,7 @@ export const Exp = {
       b.addEventListener('click', () => unlocked ? this.startLevel(i) : this.ctl.sfx('clack')); box.appendChild(b); });
     if (!this._welcomed) { this._welcomed = true; this.seq(['x_intro', 'x_pick']); } else this.say('x_pick');
   },
-  close() { this.phase = null; this.closeKeys(); if (this.root) { this.root.classList.remove('on'); this.show([]); } if (L.hl) L.hl.visible = false; this.stirT = 0; this.heatOn = false; this.blobsOn = false; },
+  close() { this.shopRet = null; this.phase = null; this.closeKeys(); if (this.root) { this.root.classList.remove('on'); this.show([]); } if (L.hl) L.hl.visible = false; this.stirT = 0; this.heatOn = false; this.blobsOn = false; },
   closeKeys() { this.kb = null; },
 
   // ---------------- level flow ----------------
@@ -117,6 +126,8 @@ export const Exp = {
     const ear = el('button', { class: 'labbtn x-ear' + (this.listen ? ' on' : ''), 'aria-label': 'Listen to labels' }, ICON.ear);
     ear.addEventListener('click', () => { this.listen = !this.listen; ear.classList.toggle('on', this.listen); this.say(this.listen ? 'x_listen_on' : 'x_listen_off'); });
     this.bar.appendChild(ear);
+    const sb = el('button', { class: 'x-storebtn', 'aria-label': 'Chemical store' }, `${ICON.bag}<span>STORE</span>`);
+    sb.addEventListener('click', () => this.openStore(true)); this.bar.appendChild(sb);
   },
   praise() { this.say('x_p' + (1 + Math.floor(Math.random() * 4))); },
   boom(color, line, after) { this.ctl._oopsThen = after || null; this.ctl.oops(color, line); },
@@ -228,7 +239,42 @@ export const Exp = {
     const extra = { all: 2, first: 3, none: 4 }[hint] || 3; const pool = shuffle([...DISTRACT].filter(c => !word.includes(c))).slice(0, extra);
     const tiles = $('.x-tiles', this.key); tiles.innerHTML = '';
     for (const ch of shuffle([...new Set(word)].concat(pool))) { const t = el('button', { class: 'x-tile', 'data-ch': ch }, ch); t.addEventListener('click', () => this.tile(ch, t)); tiles.appendChild(t); }
-    this.show(['rec', 'key']); this.say('x_s_' + id);
+    this.key.classList.toggle('shopmode', !!this.shopRet);
+    this.show(this.shopRet && !this.shopRet.shown.includes('rec') ? ['key'] : ['rec', 'key']); this.say('x_s_' + id);
+  },
+
+  // ---------------- v6: the Chemical Store is always open ----------------
+  // move: true when opened from a screen button (walk the player to the counter, and back afterwards)
+  openStore(move) {
+    if (this.shopRet || this.kb || this.busy || ['order', 'label', 'win'].includes(this.phase)) { if (this.phase === 'shop') this.show(['shop']); return; }
+    const shown = ['rec', 'bar', 'key', 'pick', 'win'].filter(k => this[k].classList.contains('show'));
+    const c = this.ctl.api.controls;
+    this.shopRet = { phase: this.phase, shown, pose: move && c ? { pos: c.pos.clone(), yaw: c.yaw, pitch: c.pitch } : null };
+    this.phase = 'shop'; this.root.classList.add('on'); this.show(['shop']); this.ctl.sfx('ding');
+    this.shop.querySelectorAll('.x-good').forEach(b => b.classList.toggle('need', !!(this.shopRet.phase === 'find' && this.need && this.need.includes(b.dataset.id) && !this.got.has(b.dataset.id))));
+    if (move) this.go('lab_store');
+  },
+  leaveStore() {
+    const r = this.shopRet; if (!r) return; this.shopRet = null; this.kb = null; this.phase = r.phase;
+    if (r.phase === null) { this.root.classList.remove('on'); this.show([]); } else this.show(r.shown);
+    if (r.pose) this.ctl.api.teleport(r.pose.pos, r.pose.yaw, r.pose.pitch);
+  },
+  orderItem(id) {
+    const r = this.shopRet; if (!r || this.kb) return;
+    const hint = r.phase === 'find' && this.L && id === this.L.order ? this.L.keyHint : 'all';
+    this.phase = 'order'; this.keypad(id, hint, () => {
+      this.ctl.sfx('whoosh'); paintBottle(L.delivery, id, 'pic'); L.delivery.mesh.position.y = .955;
+      const forExp = r.phase === 'find' && this.need && this.need.includes(id) && !this.got.has(id);
+      if (forExp) { this.got.add(id); const b = L.shelf.find(s => s.item === id && !s.taken); if (b) { b.taken = true; b.mesh.visible = false; } this.markRecipe(); }
+      this.say('x_deliver', () => {
+        if (!forExp) { this.phase = 'shop'; this.show(['shop']); return; } // stay in the store: order as much as you like
+        this.shopRet = null; this.phase = 'find';
+        const left = this.need.filter(n => !this.got.has(n));
+        if (left.length === 0) { setTimeout(() => this.toBench(), 600); return; }
+        if (left.length === 1 && left[0] === this.L.order) { this.seq(['x_store', 'x_s_' + this.L.order], () => this.toStore()); return; }
+        this.show(['rec', 'bar']); const sp = this.shelfPose; this.ctl.api.teleport(new THREE.Vector3(sp.x, 1.6, sp.z), Math.PI / 2, sp.pitch); this.say('x_find');
+      });
+    });
   },
   tile(ch, t) {
     const k = this.kb; if (!k || k.lock) return; const want = k.word[k.pos];
@@ -263,7 +309,7 @@ export const Exp = {
     if (!L.ready) return;
     for (const b of L.shelf) if (b.fly) { b.fly -= dt * 2.2; b.mesh.position.x = b.home.x + (1 - Math.max(0, b.fly)) * .5; b.mesh.position.y = b.home.y + (1 - Math.max(0, b.fly)) * .15; b.mesh.scale.setScalar(Math.max(.01, b.fly) * b.s); if (b.fly <= 0) { b.fly = 0; b.mesh.visible = false; } }
     if (L.hl.visible) L.hl.scale.setScalar(1 + .12 * Math.sin(t * 6));
-    const sy = 1.5 + (L.shutterT ? 1.05 : 0); L.shutter.position.y += (sy - L.shutter.position.y) * Math.min(1, dt * 3);
+    const sy = 2.6; // v6: store always open L.shutter.position.y += (sy - L.shutter.position.y) * Math.min(1, dt * 3);
     if (this.stirT > 0) { this.stirT -= dt; const bk = L.beaker.g.position; const a = t * 9; L.rod.visible = true; L.rod.position.set(bk.x + Math.cos(a) * .05, bk.y + .2, bk.z + Math.sin(a) * .05); L.rod.rotation.set(Math.sin(a) * .25, 0, Math.cos(a) * .25); } else if (L.rod.visible) L.rod.visible = false;
     L.hotM.emissive.setHex(this.heatOn ? 0xff4a10 : 0); L.hotM.emissiveIntensity = this.heatOn ? .8 + .3 * Math.sin(t * 5) : 0;
     if (this.foamT > 0) { this.foamT = Math.max(0, this.foamT - dt * .45); const k = 1 - this.foamT, s = .3 + k * this.foamMax; L.foam.scale.set(1 + k * .2, s, 1 + k * .2); L.foam.position.y = .24 + s * .1; }
