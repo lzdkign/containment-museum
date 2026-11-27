@@ -10,6 +10,8 @@ import { ICON } from './icons.js';
 import { setAniso } from './textures.js';
 import { loadAssets, A } from './assets.js';
 import { decorate, lobbyScreen } from './decor.js';
+import { elevatorLobby } from './rooms/lab.js';
+import { LabCtl } from './labctl.js';
 import { Sirens } from './sirens.js';
 import { MaskStation } from './rooms/masks.js';
 import { SIRENS, MASKS } from './data.js';
@@ -65,10 +67,11 @@ async function build() {
     const ctx = makeCtx(scene, r);
     buildShell(ctx, activeIds);
     try { BUILDERS[r.id](ctx); } catch (e) { console.error('room build failed', r.id, e); }
-    try { if (r.id === 'lobby') lobbyScreen(ctx, -5.3, 2.7, -17.9, 0, 2.4); decorate(ctx, activeIds); } catch (e) { console.error('decor failed', r.id, e); }
+    try { if (r.id === 'lobby') { lobbyScreen(ctx, -5.3, 2.7, -17.9, 0, 2.4); elevatorLobby(ctx); } if (r.id !== 'lab') decorate(ctx, activeIds); } catch (e) { console.error('decor failed', r.id, e); }
     ctx.finish(); roomRoots[r.id] = ctx.root;
     world.rooms.push(r);
   }
+  LabCtl.attach({ Narrator, teleport, teleportToStop, controls, world });
   await step('Adjusting the lighting…');
   controls.setPose(new THREE.Vector3(0, 1.6, -2.2), 0, -.02);
   setRoom('lobby', true);
@@ -86,6 +89,7 @@ let currentRoom = null;
 function setRoom(id, silent) {
   if (id === currentRoom) return; currentRoom = id; world.current = id;
   if (id !== 'alerts' && Sirens.id) Sirens.stop();
+  window.__room = id; LabCtl.api && LabCtl.onRoom(id);
   world.active = neighbors[id];
   for (const [rid, root] of Object.entries(roomRoots)) root.visible = neighbors[id].has(rid);
   const r = activeRooms.find(x => x.id === id);
@@ -372,7 +376,7 @@ $('#tourbar').addEventListener('pointerdown', e => e.stopPropagation());
 
 // ---------- Enter ----------
 $('#enter').addEventListener('click', () => {
-  Narrator.unlock(); Sirens.unlock();
+  Narrator.unlock(); Sirens.unlock(); LabCtl.unlock();
   $('#intro').classList.add('gone');
   setTimeout(() => { $('#intro').style.display = 'none'; }, 1300);
   const rn = $('#roomname'); rn.classList.add('show'); clearTimeout(setRoom.t); setRoom.t = setTimeout(() => rn.classList.remove('show'), 7000);
@@ -423,7 +427,7 @@ function loop() {
   pool.update(camera, dt);
   if (LightPool.shadowDirty) { renderer.shadowMap.needsUpdate = true; LightPool.shadowDirty = false; }
   const tnow = performance.now() / 1000;
-  motes.update(dt, tnow);
+  motes.update(dt, tnow); LabCtl.update(dt, tnow);
   for (const tk of world.tickers) { if (!world.active.has(tk.room)) continue; tk.acc += dt; if (tk.acc >= tk.every) { tk.acc = 0; tk.fn(tnow); } }
   if ((lastPick += dt) > .25) { lastPick = 0; nearbyCheck(); updateMaskbar(); updateYouDot(); if (mapov.classList.contains('show')) updateMapYou(); }
   renderer.render(scene, camera);
@@ -441,4 +445,4 @@ buildMenu();
 build().then(() => requestAnimationFrame(loop)).catch(e => { console.error(e); loadState.textContent = 'Could not load: ' + e.message; });
 
 // Debug / test hooks
-window.__museum = { Sirens, MaskStation, openMap, closeMap, teleport, controls, camera, world, tour, openPanel, jumpTo, Narrator, renderer, scene, setPose: (x, z, yaw, pitch = 0) => controls.setPose(new THREE.Vector3(x, 1.6, z), yaw, pitch) };
+window.__museum = { LabCtl, Sirens, MaskStation, openMap, closeMap, teleport, controls, camera, world, tour, openPanel, jumpTo, Narrator, renderer, scene, setPose: (x, z, yaw, pitch = 0) => controls.setPose(new THREE.Vector3(x, 1.6, z), yaw, pitch) };

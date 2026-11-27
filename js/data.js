@@ -196,6 +196,8 @@ export const EX = {
 
 // ======================= West wing (v2): Alerts & Warnings · Gas Mask Station · Vintage Suits =======================
 Object.assign(ROOMS, {
+  lab: { name: 'The Play Lab · Upstairs', short: 'Level 2', icon: 'flask',
+    narr: "Welcome upstairs to the Play Lab." },
   alerts: { name: 'Alerts & Warnings', short: 'Gallery 6', icon: 'alert',
     narr: "This room is all about warnings. Signs and sounds tell people about danger before it can hurt them, so they can stay safe. On the big wall are warning symbols. Tap any symbol to hear its name and what it means. At the monitoring desk, tap a button to hear a real kind of warning siren. Tap it again to stop." },
   masks: { name: 'Gas Mask Station', short: 'Gallery 7', icon: 'mask',
@@ -270,6 +272,7 @@ export const MASKS = [
 
 const ex = (room, title, meta, body, narr) => ({ room, title, meta, body, narr });
 Object.assign(EX, {
+  lab_intro: ex('lab', 'The Play Lab', 'Upstairs · Level 2', "A working training lab where you are the hazmat technician. Suit up at the rack, pass through the airlock, then choose a mission: sort the barrels, clean up a spill, mix the right chemicals, or find the radioactive box with a Geiger counter. There is a free play mixing bench too.", "This is the Play Lab mission board. Pick a mission by tapping one of the big pictures."),
   al_symbols: ex('alerts', 'Warning Symbols', 'Wall of hazard symbols',
     "Hazard symbols let people recognise danger at a glance, without needing to read a language. Many are international: the radiation trefoil, the biohazard symbol and the nine GHS chemical pictograms of the United Nations Globally Harmonized System. Others are national, like the US fallout shelter sign.\n\nTap any symbol on the wall to hear its name and meaning.",
     "Signs with pictures can warn everyone, even people who cannot read or who speak a different language. Tap any symbol on the wall to hear what it means."),

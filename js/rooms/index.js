@@ -9,4 +9,5 @@ import shop from './shop.js';
 import alerts from './alerts.js';
 import masks from './masks.js';
 import vintage from './vintage.js';
-export const BUILDERS = { lobby, chernobyl, meltdowns, situations, levels, suits, shop, alerts, masks, vintage };
+import lab from './lab.js';
+export const BUILDERS = { lobby, chernobyl, meltdowns, situations, levels, suits, shop, alerts, masks, vintage, lab };

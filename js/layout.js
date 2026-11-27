@@ -11,6 +11,7 @@ export const LAYOUT = [
   { id: 'alerts',     x0: -23, x1: -9, z0: -26, z1: -18, h: 4.4, floor: 'concrete:120', wall: 0xdcc5a0, ceil: 0x8c7f6e, hemi: [0xf4f1ea, 0x8a7a64, 0.85], env: 0.7, accent: 0xff5a48 },
   { id: 'masks',      x0: -23, x1: -9, z0: -34, z1: -26, h: 4.4, floor: 'concrete:112',  wall: 0x9c8464, ceil: 0x82766a, hemi: [0xfff2e0, 0x8a7a64, 0.75], env: 0.65, accent: 0x52e0cf },
   { id: 'vintage',    x0: -23, x1: -9, z0: -42, z1: -34, h: 4.4, floor: 'concrete:124', wall: 0xbfa27a, ceil: 0x8c7f6e, hemi: [0xfff1de, 0x8a7a64, 0.78], env: 0.66, accent: 0xffc888 },
+  { id: 'lab',        x0: 47, x1: 63, z0: -20, z1: 0, h: 4.2, floor: 'concrete:178', wall: 0xd8cdb9, ceil: 0xd9d5cc, hemi: [0xfff6ea, 0x8a8274, .66], env: .58, accent: 0x6fd3ff, upstairs: true },
 ];
 export const DOOR_H = 3.4;
 export const DOORS = [

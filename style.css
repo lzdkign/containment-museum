@@ -167,3 +167,56 @@ body.touring #maskbar{display:none}
 .m-credits summary{cursor:pointer;font-weight:600;color:#3d3a34;padding:6px 0;letter-spacing:.04em}
 .m-credits ul{margin:4px 0 8px 18px;padding:0;columns:2;column-gap:20px}
 .m-credits p{margin:6px 0}
+/* ---- v4 Play Lab ---- */
+#visor{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;transition:opacity .6s}
+#visor.show{opacity:1}
+#visor .v-glass{position:absolute;inset:0;background:radial-gradient(120% 95% at 50% 46%,rgba(160,210,235,0) 58%,rgba(120,170,200,.10) 70%,rgba(20,26,30,.55) 86%,rgba(10,12,14,.92) 100%),linear-gradient(115deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 22%,rgba(255,255,255,0) 70%,rgba(255,255,255,.06) 80%,rgba(255,255,255,0) 90%);box-shadow:inset 0 0 0 10px rgba(242,194,27,.85),inset 0 0 0 16px rgba(30,30,30,.7)}
+#visor .v-hand{position:absolute;bottom:-3vh;width:min(14vw,120px);opacity:.93;fill:#f2c21b;stroke:#1c1c1c;stroke-width:6;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#visor .v-hand path{fill:#262626}
+#visor .v-hand.l{left:2.5vw;transform:rotate(14deg)}
+#visor .v-hand.r{right:2.5vw;transform:scaleX(-1) rotate(14deg)}
+#soot{position:fixed;inset:0;pointer-events:none;z-index:9;transition:opacity .7s}
+#soot.wiping{opacity:0!important;transition:opacity .6s}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:10;background:radial-gradient(circle at 50% 55%,#fff 0%,#fff6d8 35%,rgba(255,240,200,0) 75%);opacity:0}
+#flash.on{animation:labflash .7s ease-out}
+@keyframes labflash{0%{opacity:.95}100%{opacity:0}}
+#smoke{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+#smoke i{position:absolute;width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;opacity:0;transform:scale(.3)}
+#smoke.on i{animation-name:labsmoke;animation-timing-function:ease-out;animation-fill-mode:forwards}
+@keyframes labsmoke{0%{opacity:0;transform:scale(.3)}15%{opacity:.95}100%{opacity:0;transform:scale(1.4) translateY(-8vh)}}
+body.shake canvas{animation:labshake .5s}
+@keyframes labshake{0%,100%{transform:translate(0,0)}15%{transform:translate(-10px,6px)}30%{transform:translate(9px,-7px)}45%{transform:translate(-7px,-4px)}60%{transform:translate(6px,5px)}80%{transform:translate(-3px,2px)}}
+.labbtn{width:66px;height:66px;border-radius:50%;border:0;background:rgba(239,231,214,.95);color:#1d1d1b;display:grid;place-items:center;cursor:pointer;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.labbtn svg{width:36px;height:36px}
+.labbtn:active{transform:scale(.94)}
+.labbtn.big{width:84px;height:84px}
+.labbtn.big svg{width:46px;height:46px}
+#wipebtn{position:fixed;right:24px;top:50%;margin-top:-42px;z-index:12;display:none;background:#f2c21b;animation:pulse 1.4s infinite}
+#wipebtn.show{display:grid}
+#suitbtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);margin-left:-42px;z-index:12;display:none;background:#f2c21b}
+#suitbtn.show{display:grid;animation:pulse 1.6s infinite}
+#labhud{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:12;display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#labhud.show{display:flex}
+#labhud .lh-missions,#labhud .lh-choices{display:flex;gap:10px;pointer-events:auto;padding:8px;border-radius:999px;background:rgba(20,22,24,.55)}
+#labhud .lh-choices{display:none}
+#labhud .lh-choices.show{display:flex}
+#labhud .labbtn.m.on{background:#6fd3ff}
+#labhud .labbtn .tick{position:absolute;right:-2px;top:-2px;width:22px;height:22px;border-radius:50%;background:#46c46e;color:#fff;font:700 14px/22px Inter,sans-serif;font-style:normal;display:none}
+#labhud .labbtn.done .tick{display:block}
+#labhud .labbtn.exit{background:#c9c2b4}
+#labhud .labbtn.c{width:74px;height:74px}
+.bottle{display:block;width:30px;height:42px;border-radius:6px 6px 10px 10px;background:linear-gradient(180deg,rgba(255,255,255,.5) 0 22%,var(--c) 22% 100%);border:3px solid #1d1d1b;position:relative}
+.bottle:before{content:'';position:absolute;left:7px;top:-10px;width:10px;height:8px;background:#1d1d1b;border-radius:2px}
+#labhud .lh-geiger{display:none;position:fixed;right:20px;top:110px;width:120px;height:80px;border-radius:14px;background:#f2c21b;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none}
+#labhud .lh-geiger.show{display:block}
+#labhud .g-dial{position:absolute;left:12px;right:12px;top:12px;bottom:12px;border-radius:60px 60px 8px 8px;background:#f6f3ea;overflow:hidden;border:3px solid #1d1d1b}
+#labhud .g-dial i{position:absolute;left:50%;bottom:4px;width:4px;height:46px;margin-left:-2px;background:#d8352a;transform-origin:50% 100%;border-radius:2px}
+@media (max-height:520px){.labbtn{width:54px;height:54px}.labbtn svg{width:30px;height:30px}#labhud .labbtn.c{width:60px;height:60px}.labbtn.big{width:72px;height:72px}}
+/* missions row lives at the top so the bench / spill stay visible */
+#labhud .lh-missions{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:calc(50% - 70px);transform:translateX(-50%);gap:6px;padding:5px}
+#labhud .lh-missions .labbtn{width:48px;height:48px}
+#labhud .lh-missions .labbtn svg{width:26px;height:26px}
+#labhud .labbtn .tick{width:18px;height:18px;font-size:12px;line-height:18px}
+#labhud .lh-choices{padding:6px;gap:8px}
+#labhud .labbtn.c{width:62px;height:62px}
+.bottle{width:24px;height:34px}
