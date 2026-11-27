@@ -59,9 +59,10 @@ export const Exp = {
       <div class="x-bar"></div>
       <div class="x-key"><div class="x-kh"><img alt=""><button class="x-kr" aria-label="Hear it again">${ICON.replay}</button><button class="x-kx" aria-label="Back to the store">${ICON.close}</button></div><div class="x-slots"></div><div class="x-tiles"></div></div>
       <div class="x-pick"><div class="x-card"><div class="x-ph"><b>CHEMISTRY CLASS</b><span>Experiments</span><button class="x-close" aria-label="Close">${ICON.close}</button></div><div class="x-levels"></div><div class="x-prow"><button class="x-suits">${ICON.trophy}<span>My Suits</span></button><button class="x-storebtn">${ICON.bag}<span>STORE</span></button><button class="x-more x-pmore"></button></div></div></div>
+      <div class="x-toast"></div>
       <div class="x-shop"><div class="x-card"><div class="x-ph"><b>CHEMICAL STORE</b><span><em class="x-open">OPEN</em> Tap what you need</span><button class="x-close x-shx" aria-label="Close store">${ICON.close}</button></div><button class="x-again"></button><div class="x-goods"></div></div></div>
       <div class="x-win"><div class="x-card"><div class="x-stamp">${ICON.check}<b>EXPERIMENT COMPLETE</b></div><div class="x-prize"><span class="x-sn"></span><span class="x-se"></span></div><div class="x-wb"><button class="labbtn big x-see" aria-label="See my suit">${ICON.trophy}</button><button class="labbtn big x-next" aria-label="Next experiment">${ICON.next}</button><button class="x-more x-wmore"></button></div></div></div>`;
-    this.shop = $('.x-shop', root);
+    this.shop = $('.x-shop', root); this.toastEl = $('.x-toast', root);
     $('.x-again', root).addEventListener('click', () => this.orderItem(this.againId));
     $('.x-pmore', root).addEventListener('click', () => this.quickOrder(this.save.last || 'glue', true));
     $('.x-wmore', root).addEventListener('click', () => this.L && this.L.order && this.quickOrder(this.L.order, true));
@@ -97,16 +98,18 @@ export const Exp = {
     this.ctl.resetMission(); this.ctl.mission = 'exp'; this.ctl.refreshHUD(); L.foam.visible = false; L.crys.visible = false; L.blobs.forEach(b => b.visible = false); L.hotM.emissive.setHex(0);
     this.need = [...new Set(lv.steps.filter(s => s.t === 'add').map(s => s.i))];
     // stock the shelf: needed (except the one to order) + look-alike decoys, middle + top rows first
-    const stock = shuffle([...this.need.filter(id => id !== lv.order), ...lv.decoys].slice(0, lv.shelf));
+    // v8: anything ordered from the store (save.stock) is on the shelf as well, until an experiment uses it up
+    const bought = this.stockList(), onSh = this.need.filter(id => id !== lv.order || bought.includes(id));
+    const stock = shuffle([...new Set([...onSh, ...bought, ...lv.decoys])].slice(0, Math.min(18, Math.max(lv.shelf, onSh.length + bought.filter(x => !onSh.includes(x)).length))));
     const slotOrder = stock.length <= 12 ? [0, 1, 2, 3, 4, 5].flatMap(c => [6 + c, c]) : [...Array(18).keys()];
     const used = slotOrder.slice(0, stock.length).sort((a, b) => a - b);
     // camera framing: fit the stocked columns into the left ~70% of the screen (the recipe card sits on the right)
-    const cols = Math.min(6, Math.ceil(stock.length / (stock.length <= 12 ? 2 : 3)));
+    const cols = this.shelfCols = Math.min(6, Math.ceil(stock.length / (stock.length <= 12 ? 2 : 3)));
     const z0 = L.shelf[0].home.z + .28, z1 = L.shelf[cols - 1].home.z - .28, Hh = Math.max(.9, (z0 - z1) / 1.12), d = Math.min(2.25, Math.max(1.6, Hh / .94));
     const yc = stock.length <= 12 ? 1.3 : 1.12; this.shelfPose = { x: L.shelf[0].home.x + d, z: (z0 + z1) / 2 - .08 * Hh, pitch: Math.atan2(yc - 1.6, d) };
-    L.shelf.forEach(b => { b.taken = false; b.fly = 0; paintBottle(b, null); b.mesh.position.copy(b.home); b.mesh.scale.setScalar(b.s); });
+    L.shelf.forEach(b => { b.taken = false; b.fly = 0; b.pop = 0; paintBottle(b, null); b.mesh.position.copy(b.home); b.mesh.scale.setScalar(b.s); });
     used.forEach((slot, k) => paintBottle(L.shelf[slot], stock[k], lv.label));
-    paintBottle(L.delivery, null); L.shutterT = 0;
+    paintBottle(L.delivery, null); this.deliverT = 0; this.hlT = 0; L.hl.visible = false; L.shutterT = 0;
     this.phase = 'find'; this.root.classList.add('on'); this.drawRecipe(); this.drawFindBar(); this.show(['rec', 'bar']);
     const sp = this.shelfPose; for (const b of L.shelf) b.mesh.rotation.y = Math.atan2(-(sp.z - b.home.z), sp.x - b.home.x);
  this.ctl.api.teleport(new THREE.Vector3(sp.x, 1.6, sp.z), Math.PI / 2, sp.pitch); this.seq(['x_lv' + (i + 1), 'x_find']);
@@ -127,7 +130,7 @@ export const Exp = {
       r.classList.toggle('got', this.phase === 'find' && s.t === 'add' && this.got.has(s.i));
       r.classList.toggle('done', this.phase !== 'find' && this.phase !== 'order' && k < this.si);
       r.classList.toggle('cur', (this.phase === 'bench') && k === this.si);
-      r.classList.toggle('needord', s.t === 'add' && s.i === this.L.order && !this.got.has(s.i) && ['find', 'shop', 'order'].includes(this.phase)); });
+      r.classList.toggle('needord', s.t === 'add' && s.i === this.L.order && !this.got.has(s.i) && !this.onShelf(s.i) && ['find', 'shop', 'order'].includes(this.phase)); });
   },
   drawFindBar() {
     this.bar.innerHTML = '';
@@ -135,7 +138,7 @@ export const Exp = {
     ear.addEventListener('click', () => { this.listen = !this.listen; ear.classList.toggle('on', this.listen); this.say(this.listen ? 'x_listen_on' : 'x_listen_off'); });
     this.bar.appendChild(ear);
     const oid = this.L && this.L.order;
-    if (oid && this.got && !this.got.has(oid)) { const mb = el('button', { class: 'x-more pulse', 'aria-label': 'Order more ' + ITEMS[oid].word }, moreHTML(oid, 'ALL GONE! ORDER')); mb.addEventListener('click', () => this.quickOrder(oid, true)); this.bar.appendChild(mb); }
+    if (oid && this.got && !this.got.has(oid) && !this.onShelf(oid)) { const mb = el('button', { class: 'x-more pulse', 'aria-label': 'Order more ' + ITEMS[oid].word }, moreHTML(oid, 'ALL GONE! ORDER')); mb.addEventListener('click', () => this.quickOrder(oid, true)); this.bar.appendChild(mb); }
     const sb = el('button', { class: 'x-storebtn', 'aria-label': 'Chemical store' }, `${ICON.bag}<span>STORE</span>`);
     sb.addEventListener('click', () => this.openStore(true)); this.bar.appendChild(sb);
   },
@@ -144,13 +147,15 @@ export const Exp = {
 
   // tap on a shelf bottle
   bottle(idx) {
-    if (this.phase !== 'find') return; const b = L.shelf[idx]; if (!b.item || b.taken) return; const id = b.item;
+    const b = L.shelf[idx]; if (!b.item || b.taken) return; const id = b.item;
+    if (this.phase !== 'find') { if (!this.phase && !this.kb) this.say('x_s_' + id); return; } // outside an experiment: hear its name
     if (this.listen) { this.say('x_s_' + id); return; }
+    if (this.need.includes(id) && this.got.has(id)) { this.say('x_s_' + id); return; } // a spare one: no oops
     if (this.need.includes(id) && !this.got.has(id)) {
       this.got.add(id); b.taken = true; this.misses = 0; L.hl.visible = false; this.ctl.sfx('clack'); b.fly = 1; this.markRecipe();
       const left = this.need.filter(n => !this.got.has(n));
       if (left.length === 0) { this.say('x_p' + (1 + Math.floor(Math.random() * 4)), () => this.toBench()); }
-      else if (left.length === 1 && left[0] === this.L.order) { this.say('x_p2', () => this.seq(['x_store', 'x_s_' + this.L.order], () => this.toStore())); }
+      else if (left.length === 1 && left[0] === this.L.order && !this.onShelf(this.L.order)) { this.say('x_p2', () => this.seq(['x_store', 'x_s_' + this.L.order], () => this.toStore())); }
       else this.praise();
     } else {
       this.misses++;
@@ -158,17 +163,16 @@ export const Exp = {
     }
   },
   hintBottle() {
-    const want = this.need.find(n => !this.got.has(n) && n !== this.L.order); if (!want) return;
+    const want = this.need.find(n => !this.got.has(n) && (n !== this.L.order || this.onShelf(n))); if (!want) return;
     const b = L.shelf.find(s => s.item === want && !s.taken); if (!b) return;
     L.hl.position.set(b.home.x + .02, b.home.y + .01, b.home.z); L.hl.visible = true; this.seq(['x_hint_b', 'x_s_' + want]);
   },
   toStore() {
     this.phase = 'order'; this.go('lab_store'); this.show(['rec']);
     setTimeout(() => this.keypad(this.L.order, this.L.keyHint, () => {
-      this.show(['rec']); L.shutterT = 1; this.ctl.sfx('whoosh');
-      paintBottle(L.delivery, this.L.order, this.L.label); L.delivery.mesh.position.y = .955;
-      this.got.add(this.L.order); this.markRecipe();
-      this.say('x_deliver', () => setTimeout(() => this.toBench(), 600));
+      this.show(['rec']); L.shutterT = 1;
+      const b = this.deliver(this.L.order); this.save.last = this.L.order; this.persist();
+      this.say('x_deliver', () => this.backToShelf(b));
     }), 900);
   },
   screen(title, sub) { const { c, tex } = L.target, g = c.getContext('2d'), W = c.width, H = c.height; g.fillStyle = '#0d1a22'; g.fillRect(0, 0, W, H); g.fillStyle = '#6fd3ff'; g.font = '600 26px Inter, sans-serif'; g.fillText('CHEMISTRY CLASS', 28, 46); g.fillStyle = '#f2f6f8'; g.font = '700 44px Inter, sans-serif'; g.fillText(title, 28, 140); g.fillStyle = '#9fc6d6'; g.font = '500 26px Inter, sans-serif'; g.fillText(sub, 28, 200); tex.needsUpdate = true; },
@@ -231,7 +235,7 @@ export const Exp = {
   },
   winLevel() {
     this.phase = 'win'; const i = this.lv, suit = SUITS[i]; const fresh = !this.won.has(suit.id);
-    this.won.add(suit.id); this.persist(); this.refreshCase(); this.lastWon = i; this.ctl.done.add('exp'); this.ctl.drawBoard(); this.ctl.refreshHUD();
+    this.won.add(suit.id); this.save.stock = this.stockList().filter(x => !this.need.includes(x)); this.persist(); this.refreshCase(); this.lastWon = i; this.ctl.done.add('exp'); this.ctl.drawBoard(); this.ctl.refreshHUD();
     this.say('x_r' + (i + 1), () => {
       this.ctl.sfx('chime'); this.ctl.smokeCloud('rgba(255,226,140,.45)', 2.6);
       $('.x-sn', this.win).textContent = suit.name; $('.x-se', this.win).textContent = suit.era; $('.x-next', this.win).style.display = i < LEVELS.length - 1 ? '' : 'none';
@@ -263,16 +267,54 @@ export const Exp = {
     const c = this.ctl.api.controls;
     this.shopRet = { phase: this.phase, shown, pose: move && c ? { pos: c.pos.clone(), yaw: c.yaw, pitch: c.pitch } : null };
     this.phase = 'shop'; this.root.classList.add('on'); this.setAgain(false); if (!quiet) { this.show(['shop']); this.ctl.sfx('ding'); }
-    this.shop.querySelectorAll('.x-good').forEach(b => b.classList.toggle('need', !!(this.shopRet.phase === 'find' && this.need && this.need.includes(b.dataset.id) && !this.got.has(b.dataset.id))));
+    this.shop.querySelectorAll('.x-good').forEach(b => b.classList.toggle('need', !!(this.shopRet.phase === 'find' && this.need && this.need.includes(b.dataset.id) && !this.got.has(b.dataset.id) && !this.onShelf(b.dataset.id))));
     if (move) this.go('lab_store');
     return true;
   },
   // big button at the top of the store: the missing experiment item, else the last thing ordered, else glue
   setAgain(justGot) {
-    const r = this.shopRet, miss = r && r.phase === 'find' && this.L && this.L.order && this.got && !this.got.has(this.L.order) ? this.L.order : null;
+    const r = this.shopRet, miss = r && r.phase === 'find' && this.L && this.L.order && this.got && !this.got.has(this.L.order) && !this.onShelf(this.L.order) ? this.L.order : null;
     const id = this.againId = miss || this.save.last || 'glue';
     const b = $('.x-again', this.root); b.innerHTML = moreHTML(id, justGot ? 'ORDER ANOTHER' : miss ? 'ALL GONE! ORDER' : this.save.last ? 'ORDER AGAIN' : 'ORDER MORE');
     b.setAttribute('aria-label', 'Order ' + ITEMS[id].word); b.classList.toggle('pulse', !!(justGot || miss || !this.save.last || id === 'glue'));
+  },
+  // ---------------- v8: deliveries go straight back onto the shelf ----------------
+  stockList() { if (!Array.isArray(this.save.stock)) this.save.stock = []; return this.save.stock; },
+  onShelf(id) { return L.shelf.some(s => s.item === id && !s.taken); },
+  faceShelf(b) { const sp = this.shelfPose || { x: 49.8, z: -17.55 }; b.mesh.rotation.y = Math.atan2(-(sp.z - b.home.z), sp.x - b.home.x); },
+  // put one `id` bottle on the shelf (reuse its spot, else an empty spot in view, else swap out a decoy); returns the bottle
+  placeOnShelf(id, anim) {
+    let b = L.shelf.find(s => s.item === id && !s.taken);
+    if (!b) {
+      const cols = this.shelfCols || 6, inView = (k) => k % 6 < cols, keep = new Set([...(this.got && ['find', 'order', 'shop'].includes(this.phase) ? this.need || [] : []), ...this.stockList()]);
+      const pick = (f) => L.shelf.findIndex(f);
+      let k = pick((s, k) => !s.item && inView(k) && k < 12); if (k < 0) k = pick((s, k) => !s.item && inView(k)); if (k < 0) k = pick(s => !s.item);
+      if (k < 0) k = pick((s, k) => s.taken && inView(k)); if (k < 0) k = pick(s => s.taken);
+      if (k < 0) k = pick((s, k) => inView(k) && !keep.has(s.item)); if (k < 0) k = pick(s => !keep.has(s.item));
+      if (k < 0) { const st = this.stockList(), old = st.find(x => x !== id && !(this.need || []).includes(x)); k = Math.max(0, pick(s => s.item === old)); if (old) st.splice(st.indexOf(old), 1); } // shelf full of orders: oldest makes room
+      b = L.shelf[k];
+    }
+    const lv = this.L && (this.phase === 'find' || (this.shopRet && this.shopRet.phase === 'find')) ? this.L.label : 'pic';
+    b.taken = false; b.fly = 0; paintBottle(b, id, lv); b.mesh.position.copy(b.home); this.faceShelf(b); b.mesh.visible = true;
+    if (anim) { b.pop = 1; b.mesh.scale.setScalar(.01); } else { b.pop = 0; b.mesh.scale.setScalar(b.s); }
+    return b;
+  },
+  restockShelf() { for (const id of this.stockList()) if (!this.onShelf(id)) this.placeOnShelf(id, false); },
+  // order arrives: bottle pops onto the counter, then whooshes back onto the shelf (and is remembered there)
+  deliver(id) {
+    this.ctl.sfx('whoosh'); paintBottle(L.delivery, id, 'pic'); L.delivery.mesh.position.y = .955; L.delivery.mesh.scale.setScalar(L.delivery.s); this.deliverAt = performance.now() + 1600; this.deliverT = 1.6;
+    const st = this.stockList(); if (!st.includes(id)) st.push(id);
+    const b = this.placeOnShelf(id, true); this.shelfGlow(b, 3.5); this.toast(`<img src="${picURL(id, 72)}" alt="">${ITEMS[id].word} is back on the shelf!`);
+    this.markRecipe && this.L && this.got && this.markRecipe();
+    return b;
+  },
+  shelfGlow(b, secs) { L.hl.position.set(b.home.x + .02, b.home.y + .01, b.home.z); L.hl.visible = true; this.hlT = secs || 0; },
+  toast(html) { const t = this.toastEl; t.innerHTML = html; t.classList.add('show'); clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('show'), 3200); },
+  // during an experiment: walk back to the shelf, the delivered bottle glowing, ready to tap
+  backToShelf(b) {
+    this.phase = 'find'; this.markRecipe(); this.drawFindBar(); this.show(['rec', 'bar']);
+    const sp = this.shelfPose; this.ctl.api.teleport(new THREE.Vector3(sp.x, 1.6, sp.z), Math.PI / 2, sp.pitch);
+    if (b && b.item && !b.taken) { this.shelfGlow(b, 0); this.say('x_hint_b'); } else this.say('x_find');
   },
   // jump straight to spelling one item (skips the store menu)
   quickOrder(id, move) { if (!this.openStore(move, true)) return; this.orderItem(id); },
@@ -285,17 +327,11 @@ export const Exp = {
     const r = this.shopRet; if (!r || this.kb) return;
     const hint = r.phase === 'find' && this.L && id === this.L.order ? this.L.keyHint : 'all';
     this.phase = 'order'; this.keypad(id, hint, () => {
-      this.ctl.sfx('whoosh'); paintBottle(L.delivery, id, 'pic'); L.delivery.mesh.position.y = .955;
-      this.save.last = id; this.persist(); this.setAgain(true);
       const forExp = r.phase === 'find' && this.need && this.need.includes(id) && !this.got.has(id);
-      if (forExp) { this.got.add(id); const b = L.shelf.find(s => s.item === id && !s.taken); if (b) { b.taken = true; b.mesh.visible = false; } this.markRecipe(); }
+      const b = this.deliver(id); this.save.last = id; this.persist(); this.setAgain(true);
       this.say('x_deliver', () => {
         if (!forExp) { this.phase = 'shop'; this.show(['shop']); this.ctl.sfx('chime'); return; } // stay in the store: big ORDER ANOTHER on top
-        this.shopRet = null; this.phase = 'find'; this.markRecipe();
-        const left = this.need.filter(n => !this.got.has(n));
-        if (left.length === 0) { setTimeout(() => this.toBench(), 600); return; }
-        if (left.length === 1 && left[0] === this.L.order) { this.seq(['x_store', 'x_s_' + this.L.order], () => this.toStore()); return; }
-        this.drawFindBar(); this.show(['rec', 'bar']); const sp = this.shelfPose; this.ctl.api.teleport(new THREE.Vector3(sp.x, 1.6, sp.z), Math.PI / 2, sp.pitch); this.say('x_find');
+        this.shopRet = null; this.backToShelf(b);
       });
     });
   },
@@ -330,6 +366,10 @@ export const Exp = {
   // ---------------- per-frame ----------------
   update(dt, t) {
     if (!L.ready) return;
+    if (!this._stocked) { this._stocked = true; this.restockShelf(); }
+    for (const b of L.shelf) if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.6); const k = 1 - b.pop; b.mesh.scale.setScalar(b.s * Math.max(.01, k + Math.sin(k * Math.PI) * .3)); b.mesh.position.y = b.home.y + Math.sin(k * Math.PI) * .08; }
+    if (this.deliverT > 0) { this.deliverT = Math.max(0, (this.deliverAt - performance.now()) / 1000) || 0; const m = L.delivery.mesh; if (this.deliverT < .5) { m.scale.setScalar(L.delivery.s * Math.max(.01, this.deliverT / .5)); m.position.y = .955 + (.5 - Math.max(0, this.deliverT)) * .6; } if (this.deliverT <= 0) { this.deliverT = 0; paintBottle(L.delivery, null); m.scale.setScalar(L.delivery.s); m.position.y = .955; } }
+    if (this.hlT > 0) { this.hlT -= dt; if (this.hlT <= 0) { this.hlT = 0; L.hl.visible = false; } }
     for (const b of L.shelf) if (b.fly) { b.fly -= dt * 2.2; b.mesh.position.x = b.home.x + (1 - Math.max(0, b.fly)) * .5; b.mesh.position.y = b.home.y + (1 - Math.max(0, b.fly)) * .15; b.mesh.scale.setScalar(Math.max(.01, b.fly) * b.s); if (b.fly <= 0) { b.fly = 0; b.mesh.visible = false; } }
     if (L.hl.visible) L.hl.scale.setScalar(1 + .12 * Math.sin(t * 6));
     const sy = 2.6; // v6: store always open L.shutter.position.y += (sy - L.shutter.position.y) * Math.min(1, dt * 3);

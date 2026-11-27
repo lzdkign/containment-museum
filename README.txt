@@ -41,3 +41,11 @@ v7 (Nov 27 2026) — re-ordering made obvious
   When an experiment's supply is missing: red item name + ORDER pill on the recipe card and a big pulsing
   "ALL GONE! ORDER GLUE" button at the bottom. Win card and Chemistry Class menu have "ORDER MORE <item>" buttons.
   Last ordered item saved as "last" in containment.lab.v5 (old saves still load). Test: museum-tools/func7.mjs.
+
+v8 (Nov 27 2026) — orders go back on the shelf
+  Every delivery (any store entry point, or the automatic label-maker order) pops onto the counter, then shrinks away
+  and pops onto the reagent shelf with a green glow ring and a "<ITEM> is back on the shelf!" banner. Ordered items
+  are remembered (save.stock in containment.lab.v5) and stocked on the shelf in every experiment and after reload,
+  until an experiment that needs them is finished (then they are used up and can be ordered again). During an
+  experiment the kid is walked back to the shelf with the new bottle glowing and taps it like any other bottle.
+  Tapping a shelf bottle outside an experiment says its name. Regression: museum-tools/func8.mjs (+ func5/6/7).
