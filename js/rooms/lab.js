@@ -4,6 +4,7 @@ import { lectern, B, RB, M, T, figure, wallText, prop } from '../common.js';
 import { bench } from '../builders.js';
 import { world } from '../world.js';
 import { ICON } from '../icons.js';
+import { buildExp } from './labexp.js';
 
 // ---------------- symbols on transparent canvases (exact hazard marks) ----------------
 const TAU = Math.PI * 2;
@@ -181,8 +182,8 @@ export default function build(ctx) {
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.userData.noBatch = true; scr.position.z = .002; g.add(scr);
     g.position.set(50.8, 1.9, AZ1 - .02); g.rotation.y = Math.PI; ctx.add(g); g.updateMatrixWorld(true);
     L.board = { c, tex, W, H, g };
-    const tiles = ['sort', 'spill', 'mix', 'geiger', 'free'];
-    tiles.forEach((id, i) => { const u = (i + .5) / 5, lx = (u - .5) * W; const p = new THREE.Vector3(lx, -.1, .01).applyMatrix4(g.matrixWorld);
+    const tiles = ['sort', 'spill', 'mix', 'geiger', 'free', 'exp'];
+    tiles.forEach((id, i) => { const u = (i + .5) / 6, lx = (u - .5) * W; const p = new THREE.Vector3(lx, -.1, .01).applyMatrix4(g.matrixWorld);
       world.buttons.push({ room: 'lab', box: new THREE.Box3().setFromCenterAndSize(p, V(.45, .55, .45)), kind: 'mission', id, action: () => L.ctl && L.ctl.start(id) }); });
   }
   // mixing bench + fume hood (west wall)
@@ -323,5 +324,6 @@ export default function build(ctx) {
       g.strokeStyle = '#6fd3ff'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= W; x += 6) g.lineTo(x, H * .55 + Math.sin(x * .04 + t * 2 + m.seed) * H * .15 + Math.sin(x * .13 - t * 3) * H * .05); g.stroke();
       g.fillStyle = '#7dffb8'; g.font = '600 22px Inter, sans-serif'; g.fillText(['SAMPLE ANALYSIS', 'AIR QUALITY', 'TEMPERATURE'][L.monitors.indexOf(m)], 14, 30); g.fillText((20 + Math.sin(t + m.seed) * 2).toFixed(1), W - 80, 30); m.tex.needsUpdate = true; } }
   } });
+  buildExp(ctx, L);
   L.ready = true;
 }

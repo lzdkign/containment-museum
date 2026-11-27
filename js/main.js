@@ -12,6 +12,7 @@ import { loadAssets, A } from './assets.js';
 import { decorate, lobbyScreen } from './decor.js';
 import { elevatorLobby } from './rooms/lab.js';
 import { LabCtl } from './labctl.js';
+import { Exp } from './expctl.js';
 import { Sirens } from './sirens.js';
 import { MaskStation } from './rooms/masks.js';
 import { SIRENS, MASKS } from './data.js';
@@ -71,7 +72,7 @@ async function build() {
     ctx.finish(); roomRoots[r.id] = ctx.root;
     world.rooms.push(r);
   }
-  LabCtl.attach({ Narrator, teleport, teleportToStop, controls, world });
+  LabCtl.attach({ Narrator, teleport, teleportToStop, controls, world }); Exp.attach(LabCtl);
   await step('Adjusting the lighting…');
   controls.setPose(new THREE.Vector3(0, 1.6, -2.2), 0, -.02);
   setRoom('lobby', true);
@@ -445,4 +446,4 @@ buildMenu();
 build().then(() => requestAnimationFrame(loop)).catch(e => { console.error(e); loadState.textContent = 'Could not load: ' + e.message; });
 
 // Debug / test hooks
-window.__museum = { LabCtl, Sirens, MaskStation, openMap, closeMap, teleport, controls, camera, world, tour, openPanel, jumpTo, Narrator, renderer, scene, setPose: (x, z, yaw, pitch = 0) => controls.setPose(new THREE.Vector3(x, 1.6, z), yaw, pitch) };
+window.__museum = { Exp, LabCtl, Sirens, MaskStation, openMap, closeMap, teleport, controls, camera, world, tour, openPanel, jumpTo, Narrator, renderer, scene, setPose: (x, z, yaw, pitch = 0) => controls.setPose(new THREE.Vector3(x, 1.6, z), yaw, pitch) };

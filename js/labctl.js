@@ -38,7 +38,7 @@ export const LabCtl = {
     this.api = api; L.ctl = this;
     this.sfxEl = new Audio(); this.sfxEl.setAttribute('playsinline', ''); this.sfxEl.volume = .75;
     this.gEl = new Audio(); this.gEl.setAttribute('playsinline', ''); this.gEl.loop = true; this.gEl.volume = .55;
-    api.Narrator.on((ev, id) => { if (ev === 'ended' && this.pending && this.pending.id === id) { const f = this.pending.then; this.pending = null; f && f(); } });
+    api.Narrator.on((ev, id) => { if ((ev === 'ended' || ev === 'error') && this.pending && this.pending.id === id) { const f = this.pending.then; this.pending = null; f && f(); } });
     this.buildUI();
     setTimeout(() => { for (const k of Object.keys(GEN)) url(k); }, 1500);
     setTimeout(() => { GEIGER.forEach((r, i) => gUrls[i] = wav(geigerLoop(r))); }, 2500);
@@ -46,7 +46,8 @@ export const LabCtl = {
   },
   unlock() { for (const a of [this.sfxEl, this.gEl]) { a.src = url('clack'); a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); } },
   sfx(k) { const a = this.sfxEl; a.muted = false; a.src = url(k); a.currentTime = 0; a.play().catch(() => { }); },
-  say(id, then) { this.pending = then ? { id, then } : null; this.api.Narrator.play(id); },
+  say(id, then) { this.pending = then ? { id, then, at: performance.now() } : null; this.api.Narrator.play(id); },
+  firePending() { const f = this.pending && this.pending.then; this.pending = null; f && f(); },
 
   // ---------- UI ----------
   buildUI() {
@@ -55,13 +56,14 @@ export const LabCtl = {
     this.soot = el('canvas', { id: 'soot' }); this.flash = el('div', { id: 'flash' }); this.smoke = el('div', { id: 'smoke' });
     this.wipe = el('button', { id: 'wipebtn', className: 'labbtn big' }, ICON.wipe); this.wipe.setAttribute('aria-label', 'Wipe visor');
     this.hud = el('div', { id: 'labhud' });
-    this.hud.innerHTML = `<div class="lh-missions">${[['sort', 'barrel'], ['spill', 'drop'], ['mix', 'flask'], ['geiger', 'geiger'], ['free', 'sparkle']].map(([id, ic]) => `<button class="labbtn m" data-m="${id}" aria-label="${id}">${ICON[ic]}<i class="tick">✓</i></button>`).join('')}<button class="labbtn exit" data-m="exit" aria-label="Exit lab">${ICON.elevator}</button></div><div class="lh-choices"></div><div class="lh-geiger"><div class="g-dial"><i></i></div></div>`;
+    this.hud.innerHTML = `<div class="lh-missions">${[['sort', 'barrel'], ['spill', 'drop'], ['mix', 'flask'], ['geiger', 'geiger'], ['free', 'sparkle'], ['exp', 'lesson']].map(([id, ic]) => `<button class="labbtn m" data-m="${id}" aria-label="${id}">${ICON[ic]}<i class="tick">✓</i></button>`).join('')}<button class="labbtn exit" data-m="exit" aria-label="Exit lab">${ICON.elevator}</button></div><div class="lh-choices"></div><div class="lh-geiger"><div class="g-dial"><i></i></div></div>`;
     this.suitBtn = el('button', { id: 'suitbtn', className: 'labbtn big' }, ICON.suit); this.suitBtn.setAttribute('aria-label', 'Put on suit');
     for (const e of [this.visor, this.soot, this.flash, this.smoke, this.wipe, this.hud, this.suitBtn]) body.appendChild(e);
     for (const e of [this.wipe, this.hud, this.suitBtn]) e.addEventListener('pointerdown', ev => ev.stopPropagation());
     this.wipe.addEventListener('click', () => this.wipeVisor());
     this.suitBtn.addEventListener('click', () => this.suitUp());
     this.hud.querySelectorAll('.lh-missions button').forEach(b => b.addEventListener('click', () => b.dataset.m === 'exit' ? this.elevatorDown() : this.start(b.dataset.m)));
+    this.hud.querySelector('[data-m="exp"]').classList.add('exp');
     addEventListener('resize', () => this.sizeSoot()); this.sizeSoot();
   },
   sizeSoot() { this.soot.width = innerWidth; this.soot.height = innerHeight; },
@@ -91,7 +93,7 @@ export const LabCtl = {
     L.lampMat.emissive.setHex(0xff3b2f); this.choices(null); this.resetMission();
     setTimeout(() => { if (this.inLab && !this.suited) this.say('lab_arrive'); }, 900);
   },
-  unsuit(silent) { this.suited = false; this.mission = null; this.gEl.pause(); this.choices(null); this.soot.getContext('2d').clearRect(0, 0, this.soot.width, this.soot.height); this.wipe.classList.remove('show'); this.refreshHUD(); },
+  unsuit(silent) { this.exp && this.exp.close(); this.suited = false; this.mission = null; this.gEl.pause(); this.choices(null); this.soot.getContext('2d').clearRect(0, 0, this.soot.width, this.soot.height); this.wipe.classList.remove('show'); this.refreshHUD(); },
   elevatorUp() { this.sfx('ding'); this.api.Narrator.stop(); const st = this.api.world.stops.find(s => s.id === 'lab_intro'); this.api.teleportToStop(st); },
   elevatorDown() { this.sfx('ding'); if (this.suited) this.say('lab_exit'); this.unsuit(); this.api.teleport(new THREE.Vector3(7.4, 1.6, -14.6), Math.PI / 2 * -1 + Math.PI); },
   suitUp() {
@@ -104,6 +106,7 @@ export const LabCtl = {
   // ---------- per-frame ----------
   update(dt, t) {
     if (!L.ready) return;
+    if (this.pending) { const el = this.api.Narrator.el; if (performance.now() - this.pending.at > 1800 && (el.paused || el.error) ) this.firePending(); }
     const W = this.api.world, p = this.api.controls.pos;
     for (const d of [L.outer, L.inner]) {
       d.open += (d.target - d.open) * Math.min(1, dt * 2.5);
@@ -138,16 +141,17 @@ export const LabCtl = {
     if (this._fizzT && t < this._fizzT) { L.spill.pm.emissiveIntensity = .3 + .3 * Math.sin(t * 20); } 
     if (this._glowT) { L.beaker.liqM.emissiveIntensity = .6 + .4 * Math.sin(t * 4); }
     for (const c of L.crates) c.ring.material.opacity *= .985;
+    this.exp && this.exp.update(dt, t);
   },
 
   // ---------- board + target monitor ----------
   drawBoard() {
     const { c, tex } = L.board, g = c.getContext('2d'), W = c.width, H = c.height;
     g.fillStyle = '#0d1a22'; g.fillRect(0, 0, W, H); g.fillStyle = '#6fd3ff'; g.font = '600 34px Inter, sans-serif'; g.fillText('MISSIONS', 32, 54);
-    const items = [['sort', 'barrel', '#f2c21b'], ['spill', 'drop', '#9be36a'], ['mix', 'flask', '#5fb8ff'], ['geiger', 'geiger', '#7dffb8'], ['free', 'sparkle', '#ffb35c']];
-    items.forEach(([id, ic, col], i) => { const cx = (i + .5) * W / 5, cy = H * .56, r = 64;
+    const items = [['sort', 'barrel', '#f2c21b'], ['spill', 'drop', '#9be36a'], ['mix', 'flask', '#5fb8ff'], ['geiger', 'geiger', '#7dffb8'], ['free', 'sparkle', '#ffb35c'], ['exp', 'lesson', '#f2c21b']];
+    items.forEach(([id, ic, col], i) => { const cx = (i + .5) * W / 6, cy = H * .56, r = 56;
       g.fillStyle = this.done.has(id) ? '#1f4a33' : '#16303d'; g.beginPath(); g.arc(cx, cy, r, 0, 6.29); g.fill(); g.strokeStyle = col; g.lineWidth = 5; g.stroke();
-      const svg = ICON[ic].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ').replace(/currentColor/g, col); const img = new Image(); img.onload = () => { g.drawImage(img, cx - 48, cy - 48, 96, 96); tex.needsUpdate = true; }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      const svg = ICON[ic].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ').replace(/currentColor/g, col); const img = new Image(); img.onload = () => { g.drawImage(img, cx - 42, cy - 42, 84, 84); tex.needsUpdate = true; }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       g.fillStyle = '#cfe9f5'; g.font = '600 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(String(i + 1), cx, cy + r + 40); g.textAlign = 'left'; if (this.done.has(id)) { g.fillStyle = '#7dffb8'; g.font = '700 40px Inter, sans-serif'; g.fillText('✓', cx + 34, cy - 40); } });
     tex.needsUpdate = true;
   },
@@ -169,7 +173,8 @@ export const LabCtl = {
   },
   start(id) {
     if (!this.suited || this.airlockPhase < 2) return;
-    this.resetMission(); this.mission = id; this.step = 0; this.choices(null); this.refreshHUD();
+    this.exp && this.exp.close(); this.resetMission(); this.mission = id; this.step = 0; this.choices(null); this.refreshHUD();
+    if (id === 'exp') { this.exp && this.exp.open(); return; }
     const stop = { sort: 'lab_sort', spill: 'lab_spill', mix: 'lab_mix', geiger: 'lab_geiger', free: 'lab_mix' }[id];
     const st = this.api.world.stops.find(s => s.id === stop); if (st) this.api.teleportToStop(st);
     if (id === 'sort') this.say('lab_sort_intro');
@@ -183,12 +188,12 @@ export const LabCtl = {
     const m = this.mission; this.mission = null; this.refreshHUD();
     this.say(line, () => { if (['sort', 'spill', 'mix', 'geiger'].every(k => this.done.has(k)) && !this._all) { this._all = true; this.say('lab_all'); } });
   },
-  oops(color = 'rgba(150,90,200,.8)') {
+  oops(color = 'rgba(150,90,200,.8)', line) {
     this.sfx('pop');
     this.flash.classList.remove('on'); void this.flash.offsetWidth; this.flash.classList.add('on');
     const cv = document.querySelector('canvas'); document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
     this.smokeCloud(color, 3.2); this.splatSoot();
-    setTimeout(() => this.say(['lab_oops1', 'lab_oops2', 'lab_oops3'][Math.floor(Math.random() * 3)]), 650);
+    const th = this._oopsThen; this._oopsThen = null; setTimeout(() => this.say(line || ['lab_oops1', 'lab_oops2', 'lab_oops3'][Math.floor(Math.random() * 3)], th), 650);
   },
   smokeCloud(color, dur) {
     const s = this.smoke; s.innerHTML = '';
